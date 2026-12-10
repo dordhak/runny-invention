@@ -35,4 +35,4 @@ python main.py
 
 [✅] Milestone 3: Detect returning runners by Student ID (tp_id) and increment their session count automatically.
 
-[x] Milestone 4: Add an interactive main menu, attendance leaderboard, and persistent storage using json.
+[✅] Milestone 4: Add an interactive main menu, attendance leaderboard, and persistent storage using json.

@@ -5,10 +5,10 @@
 import json
 import os
 
-#Loading the data 
+#Loading the data
 def load_runner():
-    if os.path.exists("runners.json"):
-        with open("runners.json","r") as file:
+    if os.path.exists("runners_list.json"):
+        with open("runners_list.json","r") as file:
             return json.load(file)
     else:
         print("No File found!!")
@@ -18,24 +18,47 @@ runners = load_runner()
 
 
 #First Function: Adding runners and checking duplicates now
-def add_runner(runners): 
-    tp_id = input("Enter Your Student ID: ").strip().lower()
-    for runner in runners:
+def add_runner(runner_list):
+    while True:
+        tp_id = input("Enter Your Student ID: ").strip().lower()
+        if tp_id != "" and tp_id.startswith("tp"):
+            break
+        else:
+            print("Please Enter a TP number.")
+    for runner in runner_list:
         if runner['tp_id'] == tp_id:
             runner['session'] += 1
             print(f"Welcome back! ({runner['name']}),\n Your Total Session: ({runner['session']})")
             return None
-        
-    name = input("Enter Your Name: ").strip()
-    distance = int(input("Enter the Distance to Run (KM): "))
-    pace_choice = int(input("Choose your pace group [Fast(5-5:30) = 1 ,Medium (6-6:30) = 2,Slow(7-8) =3] : "))
-    if pace_choice == 1:
-        pace_choice = "Fast"
-    elif pace_choice == 2:
-        pace_choice = "Medium"
-    else:
-        pace_choice = "Slow"
-    session = 1
+    while True:
+        name = input("Enter Your Name: ").strip()
+        if name.replace(" ","").isalpha():
+            break
+        else:
+            print("Please enter your name in text! No number or empty space!")
+
+    while True:
+        try:
+            distance = int(input("Enter the Distance to Run (KM): "))
+            if distance <= 0 or distance > 5:
+                print("Distance must be between (1-5) km!")
+            else:
+                break
+        except ValueError:
+            print("That's not a valid number. Try again.")
+    while True: 
+        try:
+            pace_choice = int(input("Choose your pace group [Fast(5-5:30) = 1 ,Medium (6-6:30) = 2,Slow(7-8) =3] : "))
+            if pace_choice == 1:
+                pace_choice = "Fast"
+            elif pace_choice == 2:
+                pace_choice = "Medium"
+            else:
+                pace_choice = "Slow"
+            session = 1
+            break
+        except ValueError:
+            print("Please enter pace 1, 2 or 3.")
 
     #The return builds the runner's directory
     return{
@@ -47,14 +70,14 @@ def add_runner(runners):
         }
 
 #Second Function: Pacers Group
-def group_by_pace(runners):
+def group_by_pace(runners_list):
     #Empty slots where runners are put into pace groups
     fast_group = []
     medium_group = []
     slow_group = []
 
 #   It goes through all the inputted runners and sorts the runners based off their pace_choice
-    for runner in runners:
+    for runner in runners_list:
         if runner["pace_choice"] == "Fast":
             fast_group.append(runner)
         elif runner["pace_choice"] == "Medium":
@@ -65,7 +88,7 @@ def group_by_pace(runners):
 #   Header for the fast pace group 
     print("\n----------------Fast Pace Group-------------------\n")
     if len(fast_group) == 0:
-            print("----No runners in the fast pace group----")
+        print("----No runners in the fast pace group----")
     else:
 #   This for loop will go through the sort and then selectively print
         for r in fast_group:
@@ -86,25 +109,25 @@ def group_by_pace(runners):
             print(f"Name: {r['name']}\tID: ({r['tp_id']})\t-\t{r['distance']}km\tSession: ({r['session']})")
 
 #Third function: Attendance leaderboard
-def show_leader(runners):
-    if len(runners) == 0:
+def show_leader(runners_list):
+    if len(runners_list) == 0:
         print("Nobody has shown up yet!!")
         return
-    by_session = sorted(runners,key=lambda r: r["session"],reverse=True) 
+    by_session = sorted(runners_list,key=lambda r: r["session"],reverse=True) 
     for rank, r in enumerate(by_session,start=1):
         print(
             f"{rank}. {r["name"]} {r["tp_id"]} - {r["session"]} session.\n"
         )
 
 #Saving the runner function
-def save_runner(runners):
-    with open("runners.json", "w") as file:
-        json.dump(runners, file, indent=4)
+def save_runner(runners_list):
+    with open("runners_list.json", "w") as file:
+        json.dump(runners_list, file, indent=4)
 
 
 while True:
 ##   The bottom while loop allows the user to add in multiple new members
-    # choice = input("Do you want to add another member? (y/n): ").strip().lower() 
+    # choice = input("Do you want to add another member? (y/n): ").strip().lower()
     # if choice == "n":
     #     break
 
@@ -135,8 +158,7 @@ while True:
         save_runner(runners)
         break
     else:
-        print("Invalid Option: Please select from options (1,2,3,4)")
-    
+        print("Invalid Option: Please select from options (1,2,3,4)")    
 # # It prints all the runners 
 # print(runners)
 

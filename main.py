@@ -2,7 +2,20 @@
 
 # Task 1: Storing and Printing list of Runners
 #The list will hold runners info rec
-runners = []
+import json
+import os
+
+#Loading the data 
+def load_runner():
+    if os.path.exists("runners.json"):
+        with open("runners.json","r") as file:
+            return json.load(file)
+    else:
+        print("No File found!!")
+        return[]
+
+runners = load_runner()
+
 
 #First Function: Adding runners and checking duplicates now
 def add_runner(runners): 
@@ -12,6 +25,7 @@ def add_runner(runners):
             runner['session'] += 1
             print(f"Welcome back! ({runner['name']}),\n Your Total Session: ({runner['session']})")
             return None
+        
     name = input("Enter Your Name: ").strip()
     distance = int(input("Enter the Distance to Run (KM): "))
     pace_choice = int(input("Choose your pace group [Fast(5-5:30) = 1 ,Medium (6-6:30) = 2,Slow(7-8) =3] : "))
@@ -49,43 +63,82 @@ def group_by_pace(runners):
             slow_group.append(runner)
 
 #   Header for the fast pace group 
-    print("\n-------Fast Pace Group--------\n")
+    print("\n----------------Fast Pace Group-------------------\n")
     if len(fast_group) == 0:
             print("----No runners in the fast pace group----")
     else:
 #   This for loop will go through the sort and then selectively print
         for r in fast_group:
-            print(f"{r['name']}\t({r['tp_id']})\t-\t{r['distance']}km\t({r['session']})")
+            print(f"Name: {r['name']}\tID: ({r['tp_id']})\t-\t{r['distance']}km\tSession: ({r['session']})")
 
-    print("\n-------Medium Pace Group--------\n")
+    print("\n----------------Medium Pace Group------------------\n")
     if len(medium_group) == 0:
         print("----No runners in the medium pace group----")
     else:
         for r in medium_group:
-            print(f"{r['name']}\t({r['tp_id']})\t-\t{r['distance']}km\t({r['session']})")
+            print(f"Name: {r['name']}\tID: ({r['tp_id']})\t-\t{r['distance']}km\tSession: ({r['session']})")
 
-    print("\n-------Slow Pace Group-----------\n")
+    print("\n----------------Slow Pace Group---------------------\n")
     if len(slow_group) == 0:
         print("----No runners in the slow pace group----")
     else:
         for r in slow_group:
             print(f"Name: {r['name']}\tID: ({r['tp_id']})\t-\t{r['distance']}km\tSession: ({r['session']})")
 
+#Third function: Attendance leaderboard
+def show_leader(runners):
+    if len(runners) == 0:
+        print("Nobody has shown up yet!!")
+        return
+    by_session = sorted(runners,key=lambda r: r["session"],reverse=True) 
+    for rank, r in enumerate(by_session,start=1):
+        print(
+            f"{rank}. {r["name"]} {r["tp_id"]} - {r["session"]} session.\n"
+        )
 
-#   The bottom while loop allows the user to add in multiple new members
+#Saving the runner function
+def save_runner(runners):
+    with open("runners.json", "w") as file:
+        json.dump(runners, file, indent=4)
+
+
 while True:
-    choice = input("Do you want to add another member? (y/n): ").strip().lower() 
-    if choice == "n":
-        break
-#   Executes the function and the directory is added to new_runner:
-    new_runner = add_runner(runners)
-    if new_runner is not None:
-#It then appends  the directory to the runners list
-        runners.append(new_runner)
+##   The bottom while loop allows the user to add in multiple new members
+    # choice = input("Do you want to add another member? (y/n): ").strip().lower() 
+    # if choice == "n":
+    #     break
 
+#   MENU SELECTION
+    #Printng the screen
+    print("============PACEMAKERS RUN CLUB MENU============")
+    print("\n1. Check in / Register New Runner")
+    print("\n2. View Pace Groups")
+    print("\n3. Attendance Leaderboard")
+    print("\n4. Exit")
+
+
+    mainmenu = input("Choose your option (1-4): ").strip()
+
+    if mainmenu == "1":
+#   Executes the function and the directory is added to new_runner:
+        new_runner = add_runner(runners)
+        if new_runner is not None:
+#       It then appends  the directory to the runners list
+            runners.append(new_runner)
+        save_runner(runners)
+    elif mainmenu == "2":
+        group_by_pace(runners)
+    elif mainmenu == "3":
+        show_leader(runners)
+    elif mainmenu == "4":
+        print("See you at the next run!")
+        save_runner(runners)
+        break
+    else:
+        print("Invalid Option: Please select from options (1,2,3,4)")
+    
 # # It prints all the runners 
 # print(runners)
 
 # this prints all the runners sorted in their pace groups
-group_by_pace(runners)
-
+# group_by_pace(runners)

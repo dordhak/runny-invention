@@ -36,3 +36,12 @@ python main.py
 [✅] Milestone 3: Detect returning runners by Student ID (tp_id) and increment their session count automatically.
 
 [✅] Milestone 4: Add an interactive main menu, attendance leaderboard, and persistent storage using json.
+
+[x] Milestone 5: Making the check in smoother on run nights (guardrails, try /except)
+
+[x] Milestone 6: Adding Club Organizers and Pacers group leaders
+
+[x] Milestone 7: Moving from laptop term to a phone friendly access
+
+[✅] Milestone 8: "No AI generated code" Learning from base up on how all the code/program works
+

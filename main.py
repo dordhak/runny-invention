@@ -4,6 +4,9 @@
 #The list will hold runners info rec
 import json
 import os
+from datetime import date
+# it allows me to use date.today().isoformat()
+
 
 #Loading the data
 def load_runner():
@@ -14,7 +17,18 @@ def load_runner():
         print("No File found!!")
         return[]
 
+# Function to load sessions
+def load_session():
+    if os.path.exists("sessions_list.json"):
+        with open("sessions_list.json","r") as file:
+            return json.load(file)
+    else:
+        print("No File found!!")
+        return[]
+
 runners = load_runner()
+
+sessions = load_session()
 
 def choose_pace():
     while True:
@@ -31,6 +45,7 @@ def choose_pace():
         except ValueError:
             print("Please enter pace 1, 2 or 3.")
 
+
 def choose_distance(): 
     # Inputting the distance to be run (default 5)
     while True:
@@ -44,6 +59,38 @@ def choose_distance():
         except ValueError:
             print("Put in a number between (1-5). Try again.")
 
+#to either get or create session:
+def create_or_get_session(sessions_list):
+    today = date.today().isoformat()
+    for session in sessions_list:
+        if session['date'] == today:
+            return session
+    while True:
+        try:
+            session_number = int(input("Please Enter the session number: "))
+            if session_number > 0:
+                break
+            else:
+                print("Session number must be gretaer than 0!!!")
+        except ValueError:
+            print ("Please input a valid number!!!")
+    while True:
+        location = input("Enter Run Location: ").strip()
+        if location != "":
+            break
+        else:
+            print("Location cannot be empty!!!")
+
+    new_session = {
+        "session_number" : session_number,
+        "date" : today,
+        "location" : location,
+        "attendees" : [],
+    }
+    sessions_list.append(new_session)
+    save_session(sessions_list)
+    return new_session
+
 #First Function: Adding runners and checking duplicates now
 def add_runner(runners_list):
 
@@ -56,6 +103,10 @@ def add_runner(runners_list):
             print("Please Enter a TP number.")
     for runner in runners_list:
         if runner['tp_id'] == tp_id:
+            dates = runner.setdefault("dates",[])
+            today = date.today().isoformat()
+            if today not in dates:
+                dates.append(today)
 
 #This is to add in every distance counted
             today_distance = choose_distance()
@@ -67,7 +118,7 @@ def add_runner(runners_list):
             repeating_members = input("Do you want to change your pace group ?? (y/n): ").strip().lower()
             if repeating_members == "y":
                 runner['pace_choice']= choose_pace()
-            return None
+            return tp_id
        
 # Inputing the name
     while True:
@@ -93,7 +144,8 @@ def add_runner(runners_list):
         "pace_choice":pace_choice,
         "pacer" :False,
         "session":session,
-        "total_km" : distance
+        "total_km" : distance,
+        "dates" : [date.today().isoformat()]
         }
 
 #Function to assign pacer to pace groups
@@ -111,13 +163,19 @@ def assign_pacer(runners_list):
 
 #Second Function: Pacers Group
 def group_by_pace(runners_list):
+    today = date.today().isoformat()
+    tonight_runners = []
     #Empty slots where runners are put into pace groups
     fast_group = []
     medium_group = []
     slow_group = []
 
-#   It goes through all the inputted runners and sorts the runners based off their pace_choice
     for runner in runners_list:
+        if today in runner.get("dates",[]):
+            tonight_runners.append(runner)
+
+#   It goes through all the inputted runners and sorts the runners based off their pace_choice
+    for runner in tonight_runners:
         if runner["pace_choice"] == "Fast":
             fast_group.append(runner)
         elif runner["pace_choice"] == "Medium":
@@ -126,11 +184,11 @@ def group_by_pace(runners_list):
             slow_group.append(runner)
 
 # This is to show the head count summary in each pace group
-    total_headcount = len(runners_list) 
+    total_headcount = len(tonight_runners) 
     fast_group_headcount = len(fast_group) 
     medium_group_headcount = len(medium_group)
     slow_group_headcount = len(slow_group)
-    print("============ Total HeadCount for the session ============")
+    print(f"============ Total HeadCount for the {today} ============")
     print(f"Total {total_headcount} | Fast : {fast_group_headcount} | Medium: {medium_group_headcount} | Slow: {slow_group_headcount} ")
 
 #   Header for the fast pace group
@@ -177,6 +235,11 @@ def show_leader(runners_list):
             f"{rank}. {r['name']} {r['tp_id']} -  Total KM ran: {r.get("total_km", r.get('distance',0))} km | Total Session: {r['session']}\n"
         )
 
+# Saving the session:
+def save_session(sessions_list):
+    with open ("sessions_list.json","w") as file:
+        json.dump(sessions_list, file, indent=4)
+
 #Saving the runner function
 def save_runner(runners_list):
     with open("runners_list.json", "w") as file:
@@ -199,15 +262,26 @@ while True:
     print("\n5. Exit")
 
 
-    mainmenu = input("Choose your option (1-4): ").strip()
+    mainmenu = input("Choose your option (1-5): ").strip()
 
     if mainmenu == "1":
+        current_session = create_or_get_session(sessions)
+        result = add_runner(runners)
 #   Executes the function and the directory is added to new_runner:
-        new_runner = add_runner(runners)
-        if new_runner is not None:
+        # new_runner = add_runner(runners)
+        if isinstance (result, dict):
+            runners.append(result)
+            checked_in_id = result['tp_id']
+        else:
+            checked_in_id = result
+        if checked_in_id not in current_session["attendees"]:
+            current_session['attendees'].append(checked_in_id)
 #       It then appends  the directory to the runners list
-            runners.append(new_runner)
+            # runners.append(new_runner)
+        else:
+            checked_in_id = result
         save_runner(runners)
+        save_session(sessions)
     elif mainmenu == "2":
         group_by_pace(runners)
     elif mainmenu == "3":
@@ -218,9 +292,10 @@ while True:
     elif mainmenu == "5":
         print("See you at the next run!")
         save_runner(runners)
+        save_session(sessions)
         break
     else:
-        print("Invalid Option: Please select from options (1,2,3,4)")    
+        print("Invalid Option: Please select from options (1-5)")
 # # It prints all the runners
 # print(runners)
 

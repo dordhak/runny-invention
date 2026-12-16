@@ -45,7 +45,7 @@ def choose_distance():
             print("Put in a number between (1-5). Try again.")
 
 #First Function: Adding runners and checking duplicates now
-def add_runner(runner_list):
+def add_runner(runners_list):
 
 # Inputing your student id Beginnnng with tp or TP and if you're a alr registered member you will be asked if you wish to change pace or not
     while True:
@@ -54,15 +54,20 @@ def add_runner(runner_list):
             break
         else:
             print("Please Enter a TP number.")
-    for runner in runner_list:
+    for runner in runners_list:
         if runner['tp_id'] == tp_id:
+
+#This is to add in every distance counted
+            today_distance = choose_distance()
+            runner['distance'] = today_distance
+            runner['total_km'] = runner.get('total_km',0) + today_distance
+
             runner['session'] += 1
-            print(f"Welcome back! ({runner['name']}),\n Your Total Session: ({runner['session']})")
+            print(f"Welcome back! {runner['name']},\n Your Total Session: {runner['session']}")
             repeating_members = input("Do you want to change your pace group ?? (y/n): ").strip().lower()
             if repeating_members == "y":
                 runner['pace_choice']= choose_pace()
-            else:
-                return None
+            return None
        
 # Inputing the name
     while True:
@@ -86,8 +91,23 @@ def add_runner(runner_list):
         "name": name,
         "distance":distance,
         "pace_choice":pace_choice,
-        "session":session
+        "pacer" :False,
+        "session":session,
+        "total_km" : distance
         }
+
+#Function to assign pacer to pace groups
+def assign_pacer(runners_list):
+    pacer_tp_id = input("Enter Your Student ID: ").strip().lower()
+    if pacer_tp_id != "" and pacer_tp_id.startswith("tp"):
+        for runner in runners_list:
+            if runner["tp_id"] == pacer_tp_id:
+                runner["pacer"] = not runner.get("pacer",False)
+                print("=========Congrats! You are a pacer now============")
+                print(f"Name: {runner['name']},{runner['pace_choice']},{runner['pacer']} ")
+                return
+    print("Runner ID not found!!! Register First!")
+    
 
 #Second Function: Pacers Group
 def group_by_pace(runners_list):
@@ -105,38 +125,56 @@ def group_by_pace(runners_list):
         else:
             slow_group.append(runner)
 
+# This is to show the head count summary in each pace group
+    total_headcount = len(runners_list) 
+    fast_group_headcount = len(fast_group) 
+    medium_group_headcount = len(medium_group)
+    slow_group_headcount = len(slow_group)
+    print("============ Total HeadCount for the session ============")
+    print(f"Total {total_headcount} | Fast : {fast_group_headcount} | Medium: {medium_group_headcount} | Slow: {slow_group_headcount} ")
+
 #   Header for the fast pace group
-    print("\n----------------Fast Pace Group-------------------\n")
+    print(f"\n-------------------Fast Pace Group {fast_group_headcount} -------------------\n")
     if len(fast_group) == 0:
-        print("----No runners in the fast pace group----")
+        print("---------------No runners in the face pace group ---------------")
     else:
 #   This for loop will go through the sort and then selectively print
         for r in fast_group:
-            print(f"Name: {r['name']}\tID: ({r['tp_id']})\t-\t{r['distance']}km\tSession: ({r['session']})")
+            pacer_tag = ""
+            if r.get("pacer",False):
+                pacer_tag = "[PACER]"
+            print(f"Name: {r['name']}\t{pacer_tag}\tID: ({r['tp_id']})\t-\t{r['distance']}km\tSession: ({r['session']})")
 
-    print("\n----------------Medium Pace Group------------------\n")
+
+    print(f"\n-------------------Medium Pace Group {medium_group_headcount} -------------------\n")
     if len(medium_group) == 0:
         print("----No runners in the medium pace group----")
     else:
         for r in medium_group:
-           print(f"Name: {r['name']}\tID: ({r['tp_id']})\t-\t{r['distance']}km\tSession: ({r['session']})")
+            pacer_tag = ""
+            if r.get("pacer",False):
+                pacer_tag = "[PACER]"
+            print(f"Name: {r['name']}\t{pacer_tag}\tID: ({r['tp_id']})\t-\t{r['distance']}km\tSession: ({r['session']})")
 
-    print("\n----------------Slow Pace Group---------------------\n")
+    print(f"\n-------------------Slow Pace Group {slow_group_headcount} -------------------\n")
     if len(slow_group) == 0:
         print("----No runners in the slow pace group----")
     else:
         for r in slow_group:
-            print(f"Name: {r['name']}\tID: ({r['tp_id']})\t-\t{r['distance']}km\tSession: ({r['session']})")
+            pacer_tag = ""
+            if r.get("pacer",False):
+                pacer_tag = "[PACER]"
+            print(f"Name: {r['name']}\t{pacer_tag}\tID: ({r['tp_id']})\t-\t{r['distance']}km\tSession: ({r['session']})")
 
 #Third function: Attendance leaderboard
 def show_leader(runners_list):
     if len(runners_list) == 0:
         print("Nobody has shown up yet!!")
         return
-    by_session = sorted(runners_list,key=lambda r: r["session"],reverse=True) 
+    by_session = sorted(runners_list,key=lambda r: r.get("total_km", r.get("distance",0)),reverse=True) 
     for rank, r in enumerate(by_session,start=1):
         print(
-            f"{rank}. {r['name']} {r['tp_id']} - {r['session']} session.\n"
+            f"{rank}. {r['name']} {r['tp_id']} -  Total KM ran: {r.get("total_km", r.get('distance',0))} km | Total Session: {r['session']}\n"
         )
 
 #Saving the runner function
@@ -156,8 +194,9 @@ while True:
     print("============PACEMAKERS RUN CLUB MENU============")
     print("\n1. Check in / Register New Runner")
     print("\n2. View Pace Groups")
-    print("\n3. Attendance Leaderboard")
-    print("\n4. Exit")
+    print("\n3. View Leaderboard")
+    print("\n4. Assign Pacer")
+    print("\n5. Exit")
 
 
     mainmenu = input("Choose your option (1-4): ").strip()
@@ -174,6 +213,9 @@ while True:
     elif mainmenu == "3":
         show_leader(runners)
     elif mainmenu == "4":
+        assign_pacer(runners)
+        save_runner(runners)
+    elif mainmenu == "5":
         print("See you at the next run!")
         save_runner(runners)
         break

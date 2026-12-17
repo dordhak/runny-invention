@@ -205,9 +205,13 @@ def assign_pacer(runners_list):
         for runner in runners_list:
             if runner["tp_id"] == pacer_tp_id:
                 runner["pacer"] = not runner.get("pacer",False)
-                print("=========Congrats! You are a pacer now============")
-                print(f"Name: {runner['name']},{runner['pace_choice']},{runner['pacer']} ")
-                return
+                if runner['pacer']: 
+                    print("=========Congrats! You are a pacer now============")
+                    print(f"Name: {runner['name']},{runner['pace_choice']},{runner['pacer']} ")
+                    return
+                else: 
+                    print(f"{runner['name']} has been removed as a pacer.")
+                    return
     print("Runner ID not found!!! Register First!")
 
 #Second Function: Pacers Group
@@ -281,7 +285,7 @@ def show_leader(runners_list):
     by_session = sorted(runners_list,key=lambda r: r.get("total_km", r.get("distance",0)),reverse=True) 
     for rank, r in enumerate(by_session,start=1):
         print(
-            f"{rank}. {r['name']} -  Total KM ran: {r.get("total_km", r.get('distance',0))} km | Total Session: {r['session']}\n"
+            f"{rank}. {r['name']} -  Total KM ran: {r.get('total_km', r.get('distance',0))} km | Total Session: {r['session']}\n"
         )
 
 # Saving the session:

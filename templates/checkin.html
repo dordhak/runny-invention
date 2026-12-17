@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    </form>
+</head>
+<body>
+    <form method="POST" action="/checkin">
+        <!-- Asking for stduent id-->
+        <label for="tp_id">Student ID: </label>
+        <input type="text" id="tp_id" name="tp_id" required>
+        
+        <!-- Asking For Student's Full Name-->
+        <label for="name">Student Full Name: </label>
+        <input type="text" id="name" name="name" required>
+
+        <!-- Stduent's pace choice-->
+        <label for="pace_choice"> Pace Group: </label>
+        <select name="pace_choice" id="pace_choice">
+            <option value="fast_group">Fast Pace</option>
+            <option value="medium_group">Medium Pace</option>
+            <option value="slow_group">Slow Pace</option>
+        </select>
+
+        <label for="distance">Distance: </label>
+        <input type="number" id="distance" name="distance" min="0" max="5" value="5">
+
+        <button type="submit">Check In</button>
+
+        <!--Adding a link back to home-->
+        <a href="/">Back to Home</a>
+</body>
+</html>

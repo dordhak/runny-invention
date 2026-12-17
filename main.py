@@ -1,4 +1,4 @@
-#Journey 1: Buidling a project for my run club without AI generated code
+# Journey 1: Buidling a project for my run club without AI generated code
 
 # Task 1: Storing and Printing list of Runners
 #The list will hold runners info rec
@@ -29,6 +29,18 @@ def load_session():
 runners = load_runner()
 
 sessions = load_session()
+# this is the master PIN which is required to access admin only roles like assign_pacer()
+# reason for it to be a string is because python reads it as a string, so we wouldn't need extra type cpmversion
+ADMIN_PIN = "2468"
+
+#this function will check the pin and verify whether the user is an admin or not
+def verify_admin():
+    pin = input("Enter Admin PIN: ").strip()
+    if pin == ADMIN_PIN:
+        return True
+    else:
+        print("Access Denied!! Admin only")
+        return False
 
 def choose_pace():
     while True:
@@ -44,7 +56,6 @@ def choose_pace():
                 print("Please Enter a value between (1-3) !!")
         except ValueError:
             print("Please enter pace 1, 2 or 3.")
-
 
 def choose_distance(): 
     # Inputting the distance to be run (default 5)
@@ -148,8 +159,47 @@ def add_runner(runners_list):
         "dates" : [date.today().isoformat()]
         }
 
+# Function to view sessions 
+def view_sessions(sessions_list, runners_list):
+    if len(sessions_list) == 0:
+        print("No session has been recorded yet !!!")
+        return
+    for s in sessions_list:
+        print(f"Session number: {s['session_number']}\n Date: {s['date']}\nLocation: {s['location']}\nTotal Attendees: {len(s['attendees'])}")
+    choice = input("Enter a session Number to view attendees (or press enter to go back):  ").strip()
+    if choice.isdigit():
+        target_session = int(choice)
+        found = False
+        for s in sessions_list:
+            if s['session_number'] == target_session:
+                found = True
+                for att_id in s['attendees']:
+                    for r in runners_list: 
+                        if r ['tp_id'] == att_id:
+                            print(f"{r['name']}")
+        if not found:
+            print(f"Session Number {target_session} not found !!")
+
+# Function to search for runners 
+def search_runner(runners_list):
+    if not verify_admin():
+        return
+    search_runners = input("Search Runner by ID (Tp) or Name: ").strip().lower()
+    if search_runners == "":
+        return
+    found = False
+    for runner in runners_list:
+        if search_runners in runner['tp_id'] or search_runners in runner['name'].lower():
+            print('\n=======================Runner Deatils =======================\n')
+            found = True
+            print(f" TP ID: {runner['tp_id']}\n Name: {runner['name']}\n Pace Group: {runner['pace_choice']}\n Session Number: {runner['session']} \n Total Kms ran: {runner['total_km']}\n Date: {runner['dates']}")
+    if not found:
+        print("Please Enter a valid Name or a number!!!!")
+
 #Function to assign pacer to pace groups
 def assign_pacer(runners_list):
+    if not verify_admin():
+        return
     pacer_tp_id = input("Enter Your Student ID: ").strip().lower()
     if pacer_tp_id != "" and pacer_tp_id.startswith("tp"):
         for runner in runners_list:
@@ -159,7 +209,6 @@ def assign_pacer(runners_list):
                 print(f"Name: {runner['name']},{runner['pace_choice']},{runner['pacer']} ")
                 return
     print("Runner ID not found!!! Register First!")
-    
 
 #Second Function: Pacers Group
 def group_by_pace(runners_list):
@@ -201,7 +250,7 @@ def group_by_pace(runners_list):
             pacer_tag = ""
             if r.get("pacer",False):
                 pacer_tag = "[PACER]"
-            print(f"Name: {r['name']}\t{pacer_tag}\tID: ({r['tp_id']})\t-\t{r['distance']}km\tSession: ({r['session']})")
+            print(f"Name: {r['name']}\t{pacer_tag}\t-\t{r['distance']}km\tSession: ({r['session']})")
 
 
     print(f"\n-------------------Medium Pace Group {medium_group_headcount} -------------------\n")
@@ -212,7 +261,7 @@ def group_by_pace(runners_list):
             pacer_tag = ""
             if r.get("pacer",False):
                 pacer_tag = "[PACER]"
-            print(f"Name: {r['name']}\t{pacer_tag}\tID: ({r['tp_id']})\t-\t{r['distance']}km\tSession: ({r['session']})")
+            print(f"Name: {r['name']}\t{pacer_tag}\t-\t{r['distance']}km\tSession: ({r['session']})")
 
     print(f"\n-------------------Slow Pace Group {slow_group_headcount} -------------------\n")
     if len(slow_group) == 0:
@@ -222,7 +271,7 @@ def group_by_pace(runners_list):
             pacer_tag = ""
             if r.get("pacer",False):
                 pacer_tag = "[PACER]"
-            print(f"Name: {r['name']}\t{pacer_tag}\tID: ({r['tp_id']})\t-\t{r['distance']}km\tSession: ({r['session']})")
+            print(f"Name: {r['name']}\t{pacer_tag}\t-\t{r['distance']}km\tSession: ({r['session']})")
 
 #Third function: Attendance leaderboard
 def show_leader(runners_list):
@@ -232,7 +281,7 @@ def show_leader(runners_list):
     by_session = sorted(runners_list,key=lambda r: r.get("total_km", r.get("distance",0)),reverse=True) 
     for rank, r in enumerate(by_session,start=1):
         print(
-            f"{rank}. {r['name']} {r['tp_id']} -  Total KM ran: {r.get("total_km", r.get('distance',0))} km | Total Session: {r['session']}\n"
+            f"{rank}. {r['name']} -  Total KM ran: {r.get("total_km", r.get('distance',0))} km | Total Session: {r['session']}\n"
         )
 
 # Saving the session:
@@ -258,11 +307,13 @@ while True:
     print("\n1. Check in / Register New Runner")
     print("\n2. View Pace Groups")
     print("\n3. View Leaderboard")
-    print("\n4. Assign Pacer")
-    print("\n5. Exit")
+    print("\n4. View Session")
+    print("\n5. Assign Pacer")
+    print("\n6. Search Runner")
+    print("\n7. Exit")
 
 
-    mainmenu = input("Choose your option (1-5): ").strip()
+    mainmenu = input("Choose your option (1-7): ").strip()
 
     if mainmenu == "1":
         current_session = create_or_get_session(sessions)
@@ -287,15 +338,19 @@ while True:
     elif mainmenu == "3":
         show_leader(runners)
     elif mainmenu == "4":
+        view_sessions(sessions,runners)
+    elif mainmenu == "5":
         assign_pacer(runners)
         save_runner(runners)
-    elif mainmenu == "5":
+    elif mainmenu =="6":
+        search_runner(runners)
+    elif mainmenu == "7":
         print("See you at the next run!")
         save_runner(runners)
         save_session(sessions)
         break
     else:
-        print("Invalid Option: Please select from options (1-5)")
+        print("Invalid Option: Please select from options (1-7)")
 # # It prints all the runners
 # print(runners)
 

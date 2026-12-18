@@ -79,12 +79,15 @@ def create_or_get_session(sessions_list):
     while True:
         try:
             session_number = int(input("Please Enter the session number: "))
-            if session_number > 0:
-                break
+            if session_number <= 0:
+                print("Session Number must be greater than 0!!!")
+            elif any(s['session_number'] == session_number for s in sessions_list):
+                print(f"Session number {session_number} already exists, Try another one!!")
             else:
-                print("Session number must be gretaer than 0!!!")
+                break
         except ValueError:
             print ("Please input a valid number!!!")
+
     while True:
         location = input("Enter Run Location: ").strip()
         if location != "":

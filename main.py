@@ -116,8 +116,10 @@ def add_runner(runners_list):
         if runner['tp_id'] == tp_id:
             dates = runner.setdefault("dates",[])
             today = date.today().isoformat()
-            if today not in dates:
-                dates.append(today)
+            if today in dates:
+                print(f"You've already checked in today, {runner['name']}")
+                return tp_id
+            dates.append(today)
 
 #This is to add in every distance counted
             today_distance = choose_distance()
@@ -262,7 +264,6 @@ def group_by_pace(runners_list):
     print_pace_group("Fast",fast_group)
     print_pace_group("Medium",medium_group)
     print_pace_group("Slow",slow_group)
-
 
 #Third function: Attendance leaderboard
 def show_leader(runners_list):

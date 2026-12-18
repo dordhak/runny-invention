@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaderboard (Based off Total km run in sessions)</title>
+</head>
+<body>
+    <h1>Pacemaker Leaderboard</h1> 
+    <!-- The section tag is to help search for runners-->
+    <section class="controls"></section>
+    <main class="table-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Runner</th>
+                <th scope="col">Total Distance</th>
+                <th scope="col">Runs</th>
+                <th scope="col">Pace Group</th>
+            </tr>
+        </thead> 
+        <tbody> {% for r in runners %}
+            <td>{{loop.index}}</td>
+            <td>{{r['name']}}</td>
+            <td>{{ r.get('total_km',r.get('distance',0)) }} km</td>
+            <td>{{r.get('session',0)}}</td>
+            <td>{{r.get("pace_choice",'~')}}</td>
+        </tbody>
+    </table>{% end for %}
+    </main>
+    <nav aria-label="Back"><a href="/">Back to Main Menu</a></nav>
+</body>
+</html>

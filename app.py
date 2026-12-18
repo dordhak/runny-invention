@@ -27,20 +27,30 @@ def save_runner(runners_list):
     with open("runners_list.json","w") as file:
         json.dump(runners_list, file, indent= 4)
 
+# The code block below is for the checkin page, and it's logic in the main.py file 
 @app.route("/checkin",methods = ["GET", "POST"] )
 def checkin():
     if request.method == "POST":
+        today = date.today().isoformat()
         tp_id = request.form["tp_id"].strip().lower().replace(" ","")
+        if not tp_id or not tp_id.startswith("tp"):
+            return render_template("checkin.html", error="Please Enter a vlid Tp number!!"),400
         name = request.form["name"].strip() 
         pace_choice = request.form["pace_choice"]
         ## If anybody wants to run half a distacne, 1.5 2.5 or such, jus switch to float
-        distance = int(request.form["distance"])
+        try:
+            distance = int(request.form["distance"])
+            if distance < 1 or distance >5:
+                return render_template("checkin.html",error=f"Please Enter a distance between 1-5!!"),400
+        except ValueError:
+            return render_template("checkin.html",error=f"Please a valid number for the distance"),400
         runners = load_runner()
-        today = date.today().isoformat()
 
         found = False
         for runner in runners:
-            if runner['tp_id'.strip().lower().replace(" ","")] == tp_id.strip():
+            if runner['tp_id'].strip().lower().replace(" ","") == tp_id:
+                if today in runner.get("dates",[]):
+                    return render_template("checkin.html", error=f"You've already checked in today, {runner['name']}")
                 runner['pace_choice'] = pace_choice
                 runner['distance'] = distance
                 runner['total_km'] = runner.get('total_km',0) + distance
@@ -70,6 +80,11 @@ def checkin():
         return redirect("/")
 
     return render_template("checkin.html")
+
+# Adding in the leaderboard route to app.py 
+# @app.route("/leadeboard", methods=["GET"])
+# def show_leader():
+
 
 if __name__ == "__main__":
     app.run(debug=True)

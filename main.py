@@ -79,12 +79,15 @@ def create_or_get_session(sessions_list):
     while True:
         try:
             session_number = int(input("Please Enter the session number: "))
-            if session_number > 0:
-                break
+            if session_number <= 0:
+                print("Session Number must be greater than 0!!!")
+            elif any(s['session_number'] == session_number for s in sessions_list):
+                print(f"Session number {session_number} already exists, Try another one!!")
             else:
-                print("Session number must be gretaer than 0!!!")
+                break
         except ValueError:
             print ("Please input a valid number!!!")
+
     while True:
         location = input("Enter Run Location: ").strip()
         if location != "":
@@ -104,7 +107,6 @@ def create_or_get_session(sessions_list):
 
 #First Function: Adding runners and checking duplicates now
 def add_runner(runners_list):
-
 # Inputing your student id Beginnnng with tp or TP and if you're a alr registered member you will be asked if you wish to change pace or not
     while True:
         tp_id = input("Enter Your Student ID: ").strip().lower()
@@ -116,8 +118,10 @@ def add_runner(runners_list):
         if runner['tp_id'] == tp_id:
             dates = runner.setdefault("dates",[])
             today = date.today().isoformat()
-            if today not in dates:
-                dates.append(today)
+            if today in dates:
+                print(f"You've already checked in today, {runner['name']}")
+                return tp_id
+            dates.append(today)
 
 #This is to add in every distance counted
             today_distance = choose_distance()
@@ -205,10 +209,28 @@ def assign_pacer(runners_list):
         for runner in runners_list:
             if runner["tp_id"] == pacer_tp_id:
                 runner["pacer"] = not runner.get("pacer",False)
-                print("=========Congrats! You are a pacer now============")
-                print(f"Name: {runner['name']},{runner['pace_choice']},{runner['pacer']} ")
-                return
+                if runner['pacer']: 
+                    print("=========Congrats! You are a pacer now============")
+                    print(f"Name: {runner['name']},{runner['pace_choice']},{runner['pacer']} ")
+                    return
+                else: 
+                    print(f"{runner['name']} has been removed as a pacer.")
+                    return
     print("Runner ID not found!!! Register First!")
+
+# currently in group_by_pace, if len(...) == 0, is repeated for all 3 pace groups
+# changing that into a helper function and making it cleaner 
+
+def print_pace_group(group_name,group):
+    print(f"=============== {group_name} Pace Group: ({len(group)}) ===============")
+    if len(group) == 0:
+        print(f"\n=============== No runner in the {group_name.lower()} pace group ===============\n")
+    else:
+        for r in group:
+            pacer_tag = ""
+            if r.get("pacer",False):
+                pacer_tag = "[PACER]"
+            print(f"Name: {r['name']}\t{pacer_tag}\t-\t{r['distance']}km\tSessions: {r['session']}")
 
 #Second Function: Pacers Group
 def group_by_pace(runners_list):
@@ -238,40 +260,12 @@ def group_by_pace(runners_list):
     medium_group_headcount = len(medium_group)
     slow_group_headcount = len(slow_group)
     print(f"============ Total HeadCount for the {today} ============")
-    print(f"Total {total_headcount} | Fast : {fast_group_headcount} | Medium: {medium_group_headcount} | Slow: {slow_group_headcount} ")
+    print(f"\nTotal {total_headcount} | Fast : {fast_group_headcount} | Medium: {medium_group_headcount} | Slow: {slow_group_headcount}\n")
 
-#   Header for the fast pace group
-    print(f"\n-------------------Fast Pace Group {fast_group_headcount} -------------------\n")
-    if len(fast_group) == 0:
-        print("---------------No runners in the face pace group ---------------")
-    else:
-#   This for loop will go through the sort and then selectively print
-        for r in fast_group:
-            pacer_tag = ""
-            if r.get("pacer",False):
-                pacer_tag = "[PACER]"
-            print(f"Name: {r['name']}\t{pacer_tag}\t-\t{r['distance']}km\tSession: ({r['session']})")
-
-
-    print(f"\n-------------------Medium Pace Group {medium_group_headcount} -------------------\n")
-    if len(medium_group) == 0:
-        print("----No runners in the medium pace group----")
-    else:
-        for r in medium_group:
-            pacer_tag = ""
-            if r.get("pacer",False):
-                pacer_tag = "[PACER]"
-            print(f"Name: {r['name']}\t{pacer_tag}\t-\t{r['distance']}km\tSession: ({r['session']})")
-
-    print(f"\n-------------------Slow Pace Group {slow_group_headcount} -------------------\n")
-    if len(slow_group) == 0:
-        print("----No runners in the slow pace group----")
-    else:
-        for r in slow_group:
-            pacer_tag = ""
-            if r.get("pacer",False):
-                pacer_tag = "[PACER]"
-            print(f"Name: {r['name']}\t{pacer_tag}\t-\t{r['distance']}km\tSession: ({r['session']})")
+    # using the new helper function built
+    print_pace_group("Fast",fast_group)
+    print_pace_group("Medium",medium_group)
+    print_pace_group("Slow",slow_group)
 
 #Third function: Attendance leaderboard
 def show_leader(runners_list):
@@ -281,7 +275,7 @@ def show_leader(runners_list):
     by_session = sorted(runners_list,key=lambda r: r.get("total_km", r.get("distance",0)),reverse=True) 
     for rank, r in enumerate(by_session,start=1):
         print(
-            f"{rank}. {r['name']} -  Total KM ran: {r.get("total_km", r.get('distance',0))} km | Total Session: {r['session']}\n"
+            f"{rank}. {r['name']} -  Total KM ran: {r.get('total_km', r.get('distance',0))} km | Total Session: {r['session']}\n"
         )
 
 # Saving the session:

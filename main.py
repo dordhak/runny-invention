@@ -214,6 +214,20 @@ def assign_pacer(runners_list):
                     return
     print("Runner ID not found!!! Register First!")
 
+# currently in group_by_pace, if len(...) == 0, is repeated for all 3 pace groups
+# changing that into a helper function and making it cleaner 
+
+def print_pace_group(group_name,group):
+    print(f"=============== {group_name} Pace Group: ({len(group)}) ===============")
+    if len(group) == 0:
+        print(f"\n=============== No runner in the {group_name.lower()} pace group ===============\n")
+    else:
+        for r in group:
+            pacer_tag = ""
+            if r.get("pacer",False):
+                pacer_tag = "[PACER]"
+            print(f"Name: {r['name']}\t{pacer_tag}\t-\t{r['distance']}km\tSessions: {r['session']}")
+
 #Second Function: Pacers Group
 def group_by_pace(runners_list):
     today = date.today().isoformat()
@@ -242,40 +256,13 @@ def group_by_pace(runners_list):
     medium_group_headcount = len(medium_group)
     slow_group_headcount = len(slow_group)
     print(f"============ Total HeadCount for the {today} ============")
-    print(f"Total {total_headcount} | Fast : {fast_group_headcount} | Medium: {medium_group_headcount} | Slow: {slow_group_headcount} ")
+    print(f"\nTotal {total_headcount} | Fast : {fast_group_headcount} | Medium: {medium_group_headcount} | Slow: {slow_group_headcount}\n")
 
-#   Header for the fast pace group
-    print(f"\n-------------------Fast Pace Group {fast_group_headcount} -------------------\n")
-    if len(fast_group) == 0:
-        print("---------------No runners in the face pace group ---------------")
-    else:
-#   This for loop will go through the sort and then selectively print
-        for r in fast_group:
-            pacer_tag = ""
-            if r.get("pacer",False):
-                pacer_tag = "[PACER]"
-            print(f"Name: {r['name']}\t{pacer_tag}\t-\t{r['distance']}km\tSession: ({r['session']})")
+    # using the new helper function built
+    print_pace_group("Fast",fast_group)
+    print_pace_group("Medium",medium_group)
+    print_pace_group("Slow",slow_group)
 
-
-    print(f"\n-------------------Medium Pace Group {medium_group_headcount} -------------------\n")
-    if len(medium_group) == 0:
-        print("----No runners in the medium pace group----")
-    else:
-        for r in medium_group:
-            pacer_tag = ""
-            if r.get("pacer",False):
-                pacer_tag = "[PACER]"
-            print(f"Name: {r['name']}\t{pacer_tag}\t-\t{r['distance']}km\tSession: ({r['session']})")
-
-    print(f"\n-------------------Slow Pace Group {slow_group_headcount} -------------------\n")
-    if len(slow_group) == 0:
-        print("----No runners in the slow pace group----")
-    else:
-        for r in slow_group:
-            pacer_tag = ""
-            if r.get("pacer",False):
-                pacer_tag = "[PACER]"
-            print(f"Name: {r['name']}\t{pacer_tag}\t-\t{r['distance']}km\tSession: ({r['session']})")
 
 #Third function: Attendance leaderboard
 def show_leader(runners_list):

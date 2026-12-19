@@ -107,7 +107,6 @@ def create_or_get_session(sessions_list):
 
 #First Function: Adding runners and checking duplicates now
 def add_runner(runners_list):
-
 # Inputing your student id Beginnnng with tp or TP and if you're a alr registered member you will be asked if you wish to change pace or not
     while True:
         tp_id = input("Enter Your Student ID: ").strip().lower().replace(" ","")

@@ -14,7 +14,7 @@ def load_runner():
         with open("runners_list.json","r") as file:
             return json.load(file)
     else:
-        print("No File found!!")
+        print("The File runners_list.json wasn't found!!")
         return[]
 
 # Function to load sessions
@@ -23,7 +23,7 @@ def load_session():
         with open("sessions_list.json","r") as file:
             return json.load(file)
     else:
-        print("No File found!!")
+        print("The File sessions_list.json wasn't found!!")
         return[]
 
 runners = load_runner()
@@ -110,7 +110,7 @@ def add_runner(runners_list):
 
 # Inputing your student id Beginnnng with tp or TP and if you're a alr registered member you will be asked if you wish to change pace or not
     while True:
-        tp_id = input("Enter Your Student ID: ").strip().lower()
+        tp_id = input("Enter Your Student ID: ").strip().lower().replace(" ","")
         if tp_id != "" and tp_id.startswith("tp"):
             break
         else:
@@ -180,22 +180,24 @@ def view_sessions(sessions_list, runners_list):
                 found = True
                 for att_id in s['attendees']:
                     for r in runners_list: 
-                        if r ['tp_id'] == att_id:
+                        if r['tp_id'] == att_id:
                             print(f"{r['name']}")
         if not found:
             print(f"Session Number {target_session} not found !!")
+    elif choice != "":
+        print("Please Enter a valid session number!!")
 
 # Function to search for runners 
 def search_runner(runners_list):
     if not verify_admin():
         return
-    search_runners = input("Search Runner by ID (Tp) or Name: ").strip().lower()
+    search_runners = input("Search Runner by ID (Tp) or Name: ").strip().lower().replace(" ","")
     if search_runners == "":
         return
     found = False
     for runner in runners_list:
         if search_runners in runner['tp_id'] or search_runners in runner['name'].lower():
-            print('\n=======================Runner Deatils =======================\n')
+            print('\n=======================Runner Details =======================\n')
             found = True
             print(f" TP ID: {runner['tp_id']}\n Name: {runner['name']}\n Pace Group: {runner['pace_choice']}\n Session Number: {runner['session']} \n Total Kms ran: {runner['total_km']}\n Date: {runner['dates']}")
     if not found:
@@ -205,7 +207,7 @@ def search_runner(runners_list):
 def assign_pacer(runners_list):
     if not verify_admin():
         return
-    pacer_tp_id = input("Enter Your Student ID: ").strip().lower()
+    pacer_tp_id = input("Enter Your Student ID: ").strip().lower().replace(" ","")
     if pacer_tp_id != "" and pacer_tp_id.startswith("tp"):
         for runner in runners_list:
             if runner["tp_id"] == pacer_tp_id:
@@ -324,8 +326,6 @@ while True:
             current_session['attendees'].append(checked_in_id)
 #       It then appends  the directory to the runners list
             # runners.append(new_runner)
-        else:
-            checked_in_id = result
         save_runner(runners)
         save_session(sessions)
     elif mainmenu == "2":

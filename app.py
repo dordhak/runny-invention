@@ -83,8 +83,15 @@ def checkin():
 
 # Adding in the leaderboard route to app.py 
 # @app.route("/leadeboard", methods=["GET"])
-# def show_leader():
-
+# def show_leader(): //the method GET is alwys set by deafult 
+@app.route("/leaderboard",methods=["GET"])
+def show_leader():
+    runners = load_runner()
+    if len(runners) == 0:
+        print("Nobody has shown up yet!!")
+        return render_template("leaderboard.html", runners = [])
+    sorted_runners = sorted(runners,key=lambda r: r.get("total_km", r.get("distance",0)),reverse=True)
+    return render_template("leaderboard.html", runners = sorted_runners)
 
 if __name__ == "__main__":
     app.run(debug=True)

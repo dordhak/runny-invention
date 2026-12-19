@@ -20,14 +20,18 @@
                 <th scope="col">Pace Group</th>
             </tr>
         </thead> 
-        <tbody> {% for r in runners %}
-            <td>{{loop.index}}</td>
-            <td>{{r['name']}}</td>
-            <td>{{ r.get('total_km',r.get('distance',0)) }} km</td>
-            <td>{{r.get('session',0)}}</td>
-            <td>{{r.get("pace_choice",'~')}}</td>
+        <tbody> 
+            {% for r in runners %} 
+            <tr>
+                <td>{{loop.index}}</td>
+                <td>{{r['name']}}</td>
+                <td>{{ r.get('total_km',r.get('distance',0)) }} km</td>
+                <td>{{r.get('session',0)}}</td>
+                <td>{{r.get("pace_choice",'~')}}</td>
+            </tr>
+            {% endfor %}
         </tbody>
-    </table>{% end for %}
+    </table> 
     </main>
     <nav aria-label="Back"><a href="/">Back to Main Menu</a></nav>
 </body>

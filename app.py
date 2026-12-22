@@ -27,9 +27,9 @@ def save_runner(runners_list):
     with open("runners_list.json","w") as file:
         json.dump(runners_list, file, indent= 4)
 
-def load_session():
+def load_sessions():
     if os.path.exists("sessions_list.json"):
-        with open("sessins_list.json","r") as file:
+        with open("sessions_list.json","r") as file:
             return json.load(file)
     else:
         return[]
@@ -123,15 +123,18 @@ def pace_group():
     return render_template("pace-groups.html",total=total, today=today, fast=fast_group, medium=medium_group,slow=slow_group)
 
 
-@app.route("/sessions",methods=["GET"])
-def load_sessions(): 
+@app.route("/sessions", methods=["GET"])
+def show_sessions():   # <-- rename this from load_sessions to show_sessions
     sessions = load_sessions()
     runners = load_runner()
     runner_names = {
-        r['tp_id'].strip().lower().replace(" ",""): r['name']
+        r["tp_id"].strip().lower().replace(" ", ""): r["name"]
         for r in runners
     }
-    return render_template("sessions.html", sessions=sessions,runner_names=runner_names)
-
+    return render_template(
+        "sessions.html",
+        sessions=sessions,
+        runner_names=runner_names,
+    )
 if __name__ == "__main__":
     app.run(debug=True)

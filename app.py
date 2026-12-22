@@ -93,5 +93,26 @@ def show_leader():
     sorted_runners = sorted(runners,key=lambda r: r.get("total_km", r.get("distance",0)),reverse=True)
     return render_template("leaderboard.html", runners = sorted_runners)
 
+# 
+@app.route("/pace-groups",methods=["GET"])
+def pace_group():
+    runners = load_runner()
+    today = date.today().isoformat()
+    fast_group = []
+    medium_group = []
+    slow_group = []
+
+    for r in runners:
+        if today in r.get("dates",[]):
+            if r["pace_choice"] == "Fast":
+                fast_group.append(r)
+            elif r["pace_choice"] == "Medium":
+                medium_group.append(r)
+            else:
+                slow_group.append(r)
+
+    total = len(fast_group) + len(medium_group) + len(slow_group)
+    return render_template("pace-groups.html",total=total, today=today, fast=fast_group, medium=medium_group,slow=slow_group)
+
 if __name__ == "__main__":
     app.run(debug=True)

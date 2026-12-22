@@ -1,0 +1,447 @@
+/* ==========================================================
+   Pacemakers Run Club - shared stylesheet
+   1. Tokens  2. Reset/base  3. Accessibility  4. Layout
+   ========================================================== */
+
+/* 1. Tokens ------------------------------------------------ */
+:root {
+  /* Palette */
+  --navy: #0b1f3a;            /* header / primary surface; white on navy ~16:1 */
+  --navy-soft: #1d3a63;       /* navy tint for secondary surfaces; white on it ~11:1 */
+  --white: #ffffff;           /* content background */
+  --text: #0b1f3a;            /* body text on white ~16:1 */
+  --text-muted: #44546a;      /* secondary text on white ~7.8:1 */
+  --link: #0b4f9e;            /* links on white ~8:1 */
+  --orange: #e8590c;          /* accent on navy ~4.7:1 (underlines, non-text) */
+  --orange-strong: #c2410c;   /* buttons: white text on it ~5.2:1 */
+  --green: #1b7f3b;           /* secondary accent: white text on it ~5.3:1 */
+  --error-bg: #fdecea;        /* error banner background */
+  --error-text: #8a1c13;      /* error banner text ~8:1 on error-bg */
+  --focus-on-white: #0b1f3a;  /* focus outline on white, ~16:1 */
+  --focus-on-navy: #ffb703;   /* focus outline on navy, ~10:1 */
+  --border: #c9d2de;          /* component boundaries on white, >= 3:1 against #fff is not required for decorative borders */
+
+  /* Spacing and shape */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2rem;
+  --radius: 8px;
+
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* 2. Reset and base ---------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 1rem;            /* 16px base */
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--white);
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3 {
+  line-height: 1.2;
+  margin: 0 0 var(--space-3);
+  color: var(--navy);
+}
+
+h1 { font-size: 2rem; }
+h2 { font-size: 1.5rem; }
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+img, svg {
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* 3. Accessibility utilities ------------------------------- */
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--navy);
+  color: var(--white);
+  font-weight: 700;
+  z-index: 1000;
+  transform: translateY(-120%);   /* hidden until focused */
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Default focus ring for white surfaces: navy, 3px */
+:focus-visible {
+  outline: 3px solid var(--focus-on-white);
+  outline-offset: 2px;
+}
+
+/* Focus ring for navy surfaces: amber, 3px */
+.site-header :focus-visible,
+.skip-link:focus-visible {
+  outline-color: var(--focus-on-navy);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 4. Layout ------------------------------------------------ */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3);
+  background: var(--navy);
+  color: var(--white);
+}
+
+.brand {
+  color: var(--white);
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+
+.nav-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-list a {
+  display: inline-block;
+  padding: var(--space-2) 0;
+  min-height: 44px;
+  line-height: 28px;
+  color: var(--white);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+.nav-list a:hover {
+  border-bottom-color: var(--white);
+}
+
+.nav-list a[aria-current="page"],
+[aria-current="page"] {
+  font-weight: 700;
+  border-bottom: 3px solid var(--orange);   /* orange on navy ~4.7:1 */
+}
+
+main {
+  display: block;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-3);
+}
+
+@media (min-width: 600px) {
+  .site-header {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  main {
+    padding: var(--space-5) var(--space-4);
+  }
+}
+
+/* 5. Components -------------------------------------------- */
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--navy);
+  color: var(--white);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn:hover {
+  background: var(--navy-soft);
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--orange-strong);   /* white text ~5.2:1 */
+  color: var(--white);
+}
+
+.btn-primary:hover {
+  background: #9a3412;                /* darker orange, white text ~7:1 */
+}
+
+.btn-secondary {
+  background: var(--green);           /* white text ~5.3:1 */
+  color: var(--white);
+}
+
+.btn-secondary:hover {
+  background: #14602c;
+}
+
+/* Home: stat and call-to-action grid */
+.stat {
+  margin: 0 0 var(--space-4);
+  font-size: 1.25rem;
+  color: var(--text-muted);
+}
+
+.stat-number {
+  display: block;
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--navy);
+}
+
+.cta-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+.cta-grid .btn {
+  width: 100%;
+  min-height: 64px;
+  font-size: 1.125rem;
+}
+
+/* Forms */
+.form-field {
+  margin: 0 0 var(--space-4);
+}
+
+.form-field label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.hint {
+  margin: var(--space-1) 0 0;
+  font-size: 0.9375rem;
+  color: var(--text-muted);            /* ~7.8:1 on white */
+}
+
+input[type="text"],
+input[type="number"],
+select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--navy-soft);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+form .btn,
+button[type="submit"] {
+  width: 100%;
+  min-height: 44px;
+}
+
+.error-banner {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border: 2px solid var(--error-text);
+  border-radius: var(--radius);
+  background: #fdecea;
+  color: #8a1c13;                      /* ~8:1 on #fdecea */
+  font-weight: 700;
+}
+
+/* Leaderboard table */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+caption {
+  padding: var(--space-3);
+  text-align: left;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+th,
+td {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+thead th {
+  background: var(--navy);
+  color: var(--white);
+  white-space: nowrap;
+}
+
+tbody tr:last-child td,
+tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+/* Numeric columns (3rd and 4th: Total km, Sessions) */
+th:nth-child(n+3),
+td:nth-child(n+3) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rank highlights: dark text on light tints (>= 7:1); a text label also marks rank */
+.rank-1 { background: #fff1b8; font-weight: 700; box-shadow: inset 6px 0 0 #96700a; }
+.rank-2 { background: #e6eaf0; font-weight: 700; box-shadow: inset 6px 0 0 #6b7a90; }
+.rank-3 { background: #fbe0cc; font-weight: 700; box-shadow: inset 6px 0 0 #a8541a; }
+
+/* Pace groups */
+.pace-grid {
+  display: grid;
+  grid-template-columns: 1fr;          /* one column by default */
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.pace-card {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-top: 8px solid var(--navy-soft);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.pace-card h2 {
+  margin-bottom: var(--space-2);
+}
+
+.pace-card ul {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.pace-card li {
+  margin-bottom: var(--space-1);
+}
+
+.pace-fast   { border-top-color: var(--orange-strong); }
+.pace-medium { border-top-color: var(--navy-soft); }
+.pace-slow   { border-top-color: var(--green); }
+
+.pace-count {
+  margin: 0 0 var(--space-2);
+  font-weight: 700;
+  color: var(--text-muted);            /* ~7.8:1 on white */
+}
+
+.pacer-badge {
+  display: inline-block;
+  margin-left: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: 4px;
+  background: var(--navy);
+  color: var(--white);                 /* ~16:1 */
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  vertical-align: middle;
+}
+
+.empty-state {
+  padding: var(--space-3);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* 6. Responsive -------------------------------------------- */
+@media (min-width: 900px) {
+  .pace-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .cta-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

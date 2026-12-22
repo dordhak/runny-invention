@@ -3,65 +3,70 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pace Groups - {{ today }}</title>
+    <title>Pace Groups - Pacemakers Run Club</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <h1>Pace Group for {{today}}</h1>
-    <section aria-label="Attendance Summary"><p>Total: {{ total }} | Fast: {{ fast|length }} | Medium: {{ medium|length }} | Slow: {{ slow|length }}</p></section>
-    <main>
-    <h2>Fast Pace Group ({{fast|length}})</h2>
-    {% if not fast %}
-        <p>No Runners in the fast pace Group today.</p>
-    {% else %}
-    <ul>
-        {% for r in fast %}
-        <li>
-            {{r['name']}}
-            {% if r.get('pacer',False) %} 
-                <strong>[PACER]</strong>
-            {% endif %}
-                {{ r.get('distance',0)}} km | Sessions: {{r.get('session',0)}}
-        </li>
-        {% endfor %}
-    </ul>
-    {% endif %}
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+        <a class="brand" href="/">Pacemakers</a>
+        <nav aria-label="Main">
+            <ul class="nav-list">
+                <li><a href="/">Home</a></li>
+                <li><a href="/checkin">Check In</a></li>
+                <li><a href="/leaderboard">Leaderboard</a></li>
+                <li><a href="/pace-groups" aria-current="page">Pace Groups</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main id="main">
+        <h1>Pace Groups</h1>
+        <p>Date: {{ today }}</p>
+        <p>Runners today: {{ total }}</p>
 
-    <!--THis code block is for medium pace-->
-    <h2>Medium Pace Group ({{medium|length}})</h2>
-        {% if not medium %}
-            <p>No Runners in the Medium pace Group today.</p>
-        {% else %}
-        <ul>
-            {% for r in medium %}
-            <li>
-                {{r['name']}}
-                {% if r.get('pacer',False) %} 
-                    <strong>[PACER]</strong>
+        <div class="pace-grid">
+            <section class="pace-card pace-fast" aria-labelledby="fast-heading">
+                <h2 id="fast-heading">Fast</h2>
+                <p class="pace-count">{{ fast|length }} runners</p>
+                {% if fast %}
+                <ul>
+                    {% for r in fast %}
+                    <li>{{ r.name }}{% if r.get('pacer', False) %} <span class="pacer-badge">[PACER]</span>{% endif %}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="empty-state">No runners in this group today.</p>
                 {% endif %}
-                    {{ r.get('distance',0)}} km | Sessions: {{r.get('session',0)}}
-            </li>
-            {% endfor %}
-        </ul>
-        {% endif %}
+            </section>
 
-    <!--This is for the slow pacer-->
-        <h2>Slow Pace Group ({{slow|length}})</h2>
-        {% if not slow %}
-            <p>No Runners in the slow pace Group today.</p>
-        {% else %}
-        <ul>
-            {% for r in slow %}
-            <li>
-                {{r['name']}}
-                {% if r.get('pacer',False) %} 
-                    <strong>[PACER]</strong>
+            <section class="pace-card pace-medium" aria-labelledby="medium-heading">
+                <h2 id="medium-heading">Medium</h2>
+                <p class="pace-count">{{ medium|length }} runners</p>
+                {% if medium %}
+                <ul>
+                    {% for r in medium %}
+                    <li>{{ r.name }}{% if r.get('pacer', False) %} <span class="pacer-badge">[PACER]</span>{% endif %}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="empty-state">No runners in this group today.</p>
                 {% endif %}
-                    {{ r.get('distance',0)}} km | Sessions: {{r.get('session',0)}}
-            </li>
-            {% endfor %}
-        </ul>
-        {% endif %}
+            </section>
+
+            <section class="pace-card pace-slow" aria-labelledby="slow-heading">
+                <h2 id="slow-heading">Slow</h2>
+                <p class="pace-count">{{ slow|length }} runners</p>
+                {% if slow %}
+                <ul>
+                    {% for r in slow %}
+                    <li>{{ r.name }}{% if r.get('pacer', False) %} <span class="pacer-badge">[PACER]</span>{% endif %}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="empty-state">No runners in this group today.</p>
+                {% endif %}
+            </section>
+        </div>
     </main>
-    <nav aria-label="Back"><a href="/">Back to Main Menu</a></nav>
 </body>
 </html>

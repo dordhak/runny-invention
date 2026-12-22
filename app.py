@@ -27,6 +27,14 @@ def save_runner(runners_list):
     with open("runners_list.json","w") as file:
         json.dump(runners_list, file, indent= 4)
 
+def load_session():
+    if os.path.exists("sessions_list.json"):
+        with open("sessins_list.json","r") as file:
+            return json.load(file)
+    else:
+        return[]
+    
+
 # The code block below is for the checkin page, and it's logic in the main.py file 
 @app.route("/checkin",methods = ["GET", "POST"] )
 def checkin():
@@ -113,6 +121,17 @@ def pace_group():
 
     total = len(fast_group) + len(medium_group) + len(slow_group)
     return render_template("pace-groups.html",total=total, today=today, fast=fast_group, medium=medium_group,slow=slow_group)
+
+
+@app.route("/sessions",methods=["GET"])
+def load_sessions(): 
+    sessions = load_sessions()
+    runners = load_runner()
+    runner_names = {
+        r['tp_id'].strip().lower().replace(" ",""): r['name']
+        for r in runners
+    }
+    return render_template("sessions.html", sessions=sessions,runner_names=runner_names)
 
 if __name__ == "__main__":
     app.run(debug=True)

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session History - Pacemakers Run Club</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Session History</h1>
+    </header>
+
+    <main>
+        {% if not sessions %}
+            <p>No sessions have been recorded yet.</p>
+        {% else %}
+            {% for s in sessions %}
+                <section aria-label="Session {{ s['session_number'] }}">
+                    <details>
+                        <summary>
+                            <strong>Session #{{ s['session_number'] }}</strong>
+                            — {{ s['date'] }} | {{ s['location'] }}
+                            ({{ s.get('attendees', [])|length }} attendees)
+                        </summary>
+
+                        {% if s.get('attendees') %}
+                            <ul>
+                                {% for att_id in s['attendees'] %}
+                                    {% set clean_id = att_id.strip().lower().replace(" ", "") %}
+                                    <li>{{ runner_names.get(clean_id, 'Unknown Runner') }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p>No attendees recorded for this session.</p>
+                        {% endif %}
+                    </details>
+                </section>
+            {% endfor %}
+        {% endif %}
+    </main>
+
+    <nav aria-label="Back">
+        <a href="/">Back to Main Menu</a>
+    </nav>
+</body>
+</html>

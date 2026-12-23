@@ -6,29 +6,46 @@
     <title>Home | Pacemakers Run Club</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="page-home">
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
         <a class="brand" href="/">Pacemakers</a>
-        <nav aria-label="Main">
+        <nav aria-label="Main navigation">
             <ul class="nav-list">
                 <li><a href="/" aria-current="page">Home</a></li>
                 <li><a href="/checkin">Check In</a></li>
                 <li><a href="/leaderboard">Leaderboard</a></li>
                 <li><a href="/pace-groups">Pace Groups</a></li>
-                <li><a href="/sessions">sessions</a></li>
+                <li><a href="/sessions">Sessions</a></li>
             </ul>
         </nav>
     </header>
-    <main id="main">
-        <h1>Pacemakers Run Club</h1>
-        <p class="stat"><span class="stat-number">{{ total_runners }}</span> registered runners</p>
-        <div class="cta-grid">
-            <a class="btn btn-primary" href="/checkin">Check In</a>
-            <a class="btn btn-secondary" href="/leaderboard">Leaderboard</a>
-            <a class="btn btn-secondary" href="/pace-groups">Pace Groups</a>
-            <a class="btn btn-secondary" href="/sessions">sessions</a>
-        </div>
+    <main id="main" class="home-shell">
+        <section class="home-hero" aria-labelledby="home-title">
+            <span class="eyebrow">Run together</span>
+            <h1 id="home-title">Pacemakers Run Club</h1>
+            <p class="page-subtitle">Check in, find your pace, and keep moving as one crew.</p>
+            <div class="cta-grid">
+                <a class="btn btn-primary" href="/checkin">Check In</a>
+                <a class="btn btn-secondary" href="/leaderboard">Leaderboard</a>
+                <a class="btn btn-secondary" href="/pace-groups">Pace Groups</a>
+                <a class="btn btn-secondary" href="/sessions">Sessions</a>
+            </div>
+        </section>
+        <aside class="home-stats" aria-label="Club statistics">
+            <div class="stat-card stat-card--accent">
+                <span class="stat-label">Registered runners</span>
+                <strong class="stat-number">{{ total_runners }}</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Pace groups</span>
+                <strong class="stat-number">3</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Next move</span>
+                <strong class="stat-number">GO</strong>
+            </div>
+        </aside>
     </main>
 </body>
 </html>

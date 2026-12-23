@@ -6,23 +6,34 @@
     <title>Check In - Pacemakers Run Club</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="page-checkin">
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
         <a class="brand" href="/">Pacemakers</a>
-        <nav aria-label="Main">
+        <nav aria-label="Main navigation">
             <ul class="nav-list">
                 <li><a href="/">Home</a></li>
                 <li><a href="/checkin" aria-current="page">Check In</a></li>
                 <li><a href="/leaderboard">Leaderboard</a></li>
                 <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/sessions">Sessions</a></li>
             </ul>
         </nav>
     </header>
     <main id="main">
-        <h1>Check In</h1>
+        <header class="page-heading">
+            <span class="eyebrow">Run day</span>
+            <h1>Check In</h1>
+            <p class="page-subtitle">Choose your pace and set today's distance.</p>
+        </header>
         {% if error %}<div class="error-banner" role="alert">{{ error }}</div>{% endif %}
-        <form method="post" action="/checkin">
+        <div class="checkin-layout">
+        <aside class="checkin-panel">
+            <span class="eyebrow">Before you run</span>
+            <h2>Ready at the line</h2>
+            <p>Use the same TP number for every session so your distance and progress stay in sync.</p>
+        </aside>
+        <form class="form-card" method="post" action="/checkin">
             <div class="form-field">
                 <label for="tp_id">TP number</label>
                 <input type="text" id="tp_id" name="tp_id" required aria-describedby="tp_id-hint">
@@ -52,6 +63,7 @@
 
             <button type="submit" class="btn btn-primary">Check In</button>
         </form>
+        </div>
     </main>
 </body>
 </html>

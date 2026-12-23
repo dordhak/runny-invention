@@ -6,22 +6,36 @@
     <title>Leaderboard | Pacemakers Run Club</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="page-leaderboard">
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
         <a class="brand" href="/">Pacemakers</a>
-        <nav aria-label="Main">
+        <nav aria-label="Main navigation">
             <ul class="nav-list">
                 <li><a href="/">Home</a></li>
                 <li><a href="/checkin">Check In</a></li>
                 <li><a href="/leaderboard" aria-current="page">Leaderboard</a></li>
                 <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/sessions">Sessions</a></li>
             </ul>
         </nav>
     </header>
     <main id="main">
-        <h1>Leaderboard</h1>
+        <header class="page-heading">
+            <span class="eyebrow">Club rankings</span>
+            <h1>Leaderboard</h1>
+            <p class="page-subtitle">Top effort, measured in kilometres.</p>
+        </header>
         {% if runners %}
+        <div class="podium" aria-label="Top three runners">
+            {% for r in runners[:3] %}
+            <article class="podium-card podium-card--{{ loop.index }}">
+                <span class="podium-rank" aria-label="Rank {{ loop.index }}">{{ loop.index }}</span>
+                <strong class="podium-name">{{ r.name }}</strong>
+                <span class="podium-km">{{ r.total_km | default(r.distance | default(0)) }} km</span>
+            </article>
+            {% endfor %}
+        </div>
         <div class="table-wrap">
             <table>
                 <caption>Runners ranked by total kilometres run</caption>

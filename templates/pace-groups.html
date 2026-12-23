@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pace Groups - Pacemakers Run Club</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-pace">
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+        <a class="brand" href="/">Pacemakers</a>
+        <nav aria-label="Main navigation">
+            <ul class="nav-list">
+                <li><a href="/">Home</a></li>
+                <li><a href="/checkin">Check In</a></li>
+                <li><a href="/finish">Finish</a></li>
+                <li><a href="/leaderboard">Leaderboard</a></li>
+                <li><a href="/pace-groups" aria-current="page">Pace Groups</a></li>
+                <li><a href="/sessions">Sessions</a></li>
+                <li><a href="/close-group">Close Group</a></li>
+                <li><a href="/assign-pacer">Assign Pacer</a></li>
+                <li><a href="/search">Search Runner</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main id="main">
+        <header class="page-heading">
+            <span class="eyebrow">Today's crews</span>
+            <h1>Pace Groups</h1>
+            <p class="page-subtitle">Find the group that matches today's run.</p>
+        </header>
+        <div class="pace-summary" aria-label="Pace group summary">
+            <div class="summary-chip"><strong>{{ today }}</strong><span>Session date</span></div>
+            <div class="summary-chip"><strong>{{ total }}</strong><span>Runners today</span></div>
+        </div>
+
+        <div class="pace-grid">
+            <section class="pace-card pace-fast" aria-labelledby="fast-heading">
+                <h2 id="fast-heading">Fast</h2>
+                <p class="pace-count">{{ fast|length }} runners</p>
+                {% if fast %}
+                <ul>
+                    {% for r in fast %}
+                    <li>
+                        <span class="runner-name">{{ r.name }}{% if r.get('pacer', False) %} <span class="pacer-badge">[PACER]</span>{% endif %}</span>
+                        <span class="status-badge status-badge--{{ r.status }}">{{ r.status | replace("_", " ") }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="empty-state">No runners in this group today.</p>
+                {% endif %}
+            </section>
+
+            <section class="pace-card pace-medium" aria-labelledby="medium-heading">
+                <h2 id="medium-heading">Medium</h2>
+                <p class="pace-count">{{ medium|length }} runners</p>
+                {% if medium %}
+                <ul>
+                    {% for r in medium %}
+                    <li>
+                        <span class="runner-name">{{ r.name }}{% if r.get('pacer', False) %} <span class="pacer-badge">[PACER]</span>{% endif %}</span>
+                        <span class="status-badge status-badge--{{ r.status }}">{{ r.status | replace("_", " ") }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="empty-state">No runners in this group today.</p>
+                {% endif %}
+            </section>
+
+            <section class="pace-card pace-slow" aria-labelledby="slow-heading">
+                <h2 id="slow-heading">Slow</h2>
+                <p class="pace-count">{{ slow|length }} runners</p>
+                {% if slow %}
+                <ul>
+                    {% for r in slow %}
+                    <li>
+                        <span class="runner-name">{{ r.name }}{% if r.get('pacer', False) %} <span class="pacer-badge">[PACER]</span>{% endif %}</span>
+                        <span class="status-badge status-badge--{{ r.status }}">{{ r.status | replace("_", " ") }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="empty-state">No runners in this group today.</p>
+                {% endif %}
+            </section>
+        </div>
+    </main>
+</body>
+</html>

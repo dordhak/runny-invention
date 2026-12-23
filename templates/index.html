@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home | Pacemakers Run Club</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-home">
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+        <a class="brand" href="/">Pacemakers</a>
+        <nav aria-label="Main navigation">
+            <ul class="nav-list">
+                <li><a href="/" aria-current="page">Home</a></li>
+                <li><a href="/checkin">Check In</a></li>
+                <li><a href="/finish">Finish</a></li>
+                <li><a href="/leaderboard">Leaderboard</a></li>
+                <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/sessions">Sessions</a></li>
+                <li><a href="/close-group">Close Group</a></li>
+                <li><a href="/assign-pacer">Assign Pacer</a></li>
+                <li><a href="/search">Search Runner</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main id="main" class="home-shell">
+        <section class="home-intro" aria-labelledby="home-title">
+            <h1 id="home-title">Check in, run, get your km counted</h1>
+            <p class="home-lead">Pick Fast, Medium or Slow and run 1&nbsp;to&nbsp;5&nbsp;km with the group. Your distance is added once the run is verified.</p>
+            <div class="home-actions">
+                <a class="btn btn-primary" href="/checkin">Check in</a>
+                <a class="btn btn-secondary" href="/finish">Finish run</a>
+            </div>
+        </section>
+
+        <section class="today-board" aria-labelledby="today-title">
+            <div class="today-info">
+                <p>{{ today_label }}</p>
+                <h2 id="today-title">{{ venue or "Today's run" if session_open else "No run open yet" }}</h2>
+                <p>{{ "Check-in is open" if session_open else "Check-in opens when a pacer starts the session" }}</p>
+            </div>
+            <ul class="visually-hidden">
+                {% for pace, count in pace_counts.items() %}
+                <li>{{ pace }}: {{ count }} checked in</li>
+                {% endfor %}
+            </ul>
+            {# The bend turns around the point (240, 320). Each runner is one bar, placed by its distance s along the lane. #}
+            <svg class="track" viewBox="0 0 560 400" aria-hidden="true" focusable="false">
+                {% for pace, count in pace_counts.items() %}
+                {% set y = 56 + loop.index0 * 64 %}
+                {% set r = 320 - y %}
+                {% set bend = r * 1.5708 %}
+                {% set gap = [24, (140 + bend) / ([count, 1] | max)] | min %}
+                {% set width = [8, gap * 0.6] | min %}
+                <path class="track-lane" d="M0 {{ y }}H240A{{ r }} {{ r }} 0 0 1 {{ 240 + r }} 320V400"/>
+                {% for n in range(count) %}
+                {% set s = n * gap %}
+                {% if s < 64 %}
+                {% set place = "translate(%.1f %d)" | format(176 + s, y) %}
+                {% elif s < 64 + bend %}
+                {% set place = "rotate(%.2f 240 320) translate(240 %d)" | format((s - 64) / r * 57.2958, y) %}
+                {% else %}
+                {% set place = "translate(%d %.1f) rotate(90)" | format(240 + r, 320 + s - 64 - bend) %}
+                {% endif %}
+                <rect class="track-runner" x="{{ -width / 2 }}" y="-18" width="{{ width }}" height="36" rx="2" transform="{{ place }} skewX(-14)"/>
+                {% endfor %}
+                <text class="track-label" x="24" y="{{ y }}" dy="0.35em">{{ pace }}</text>
+                <text class="track-count" x="140" y="{{ y }}" dy="0.35em" text-anchor="end">{{ count }}</text>
+                {% endfor %}
+                {% for r in (296, 232, 168, 104) %}
+                <path class="track-line" d="M0 {{ 320 - r }}H240A{{ r }} {{ r }} 0 0 1 {{ 240 + r }} 320V400"/>
+                {% endfor %}
+                <path class="track-line track-line--start" d="M156 24V216"/>
+            </svg>
+        </section>
+
+        <section class="home-links" aria-labelledby="club-title">
+            <div class="home-links-head">
+                <h2 id="club-title">The club</h2>
+                <p>{{ total_runners }} registered runner{{ "" if total_runners == 1 else "s" }}</p>
+            </div>
+            <ul class="club-links">
+                <li><a href="/leaderboard"><span>Leaderboard</span><small>Total km per runner</small></a></li>
+                <li><a href="/pace-groups"><span>Pace groups</span><small>Who is running today</small></a></li>
+                <li><a href="/sessions"><span>Sessions</span><small>Venues and attendance</small></a></li>
+            </ul>
+            <div class="pacer-tools">
+                <h2>Admin tools</h2>
+                <ul>
+                    <li><a href="/close-group">Close group</a></li>
+                    <li><a href="/assign-pacer">Assign pacer</a></li>
+                    <li><a href="/search">Search runner</a></li>
+                </ul>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check In - Pacemakers Run Club</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='geo.js') }}" defer></script>
+</head>
+<body class="page-checkin">
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+        <a class="brand" href="/">Pacemakers</a>
+        <nav aria-label="Main navigation">
+            <ul class="nav-list">
+                <li><a href="/">Home</a></li>
+                <li><a href="/checkin" aria-current="page">Check In</a></li>
+                <li><a href="/finish">Finish</a></li>
+                <li><a href="/leaderboard">Leaderboard</a></li>
+                <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/sessions">Sessions</a></li>
+                <li><a href="/close-group">Close Group</a></li>
+                <li><a href="/assign-pacer">Assign Pacer</a></li>
+                <li><a href="/search">Search Runner</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main id="main">
+        <header class="page-heading">
+            <span class="eyebrow">Run day</span>
+            <h1>Check In</h1>
+            <p class="page-subtitle">Choose your pace and set today's distance.</p>
+        </header>
+        {% if error %}<div class="error-banner" role="alert">{{ error }}</div>{% endif %}
+        {% if already_in %}<p class="page-action"><a class="btn btn-primary" href="/finish">Go to finish page</a></p>{% endif %}
+        {% if not session_open %}
+        <p class="empty-state">Check-in isn't open yet. A pacer needs to open today's session first.</p>
+        {% else %}
+        <div class="checkin-layout">
+        <aside class="checkin-panel">
+            <span class="eyebrow">Before you run</span>
+            <h2>Ready at the line</h2>
+            <p>Use the same TP number for every session so your distance and progress stay in sync.</p>
+            <p>Your phone will ask for your location. We only save how far you are from the venue. If you block it, you can still check in and a pacer will review your run.</p>
+        </aside>
+        <form class="form-card" method="post" action="/checkin" data-geo>
+            <input type="hidden" name="lat">
+            <input type="hidden" name="lng">
+            <div class="form-field">
+                <label for="tp_id">TP number</label>
+                <input type="text" id="tp_id" name="tp_id" required aria-describedby="tp_id-hint">
+                <p class="hint" id="tp_id-hint">Your TP number, starting with tp.</p>
+            </div>
+
+            <div class="form-field">
+                <label for="name">Full name</label>
+                <input type="text" id="name" name="name" aria-describedby="name-hint">
+                <p class="hint" id="name-hint">New runners must enter a name. Returning runners can leave this blank.</p>
+            </div>
+
+            <div class="form-field">
+                <label for="pace_choice">Pace group</label>
+                <select id="pace_choice" name="pace_choice" required>
+                    <option value="Fast">Fast</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Slow">Slow</option>
+                </select>
+            </div>
+
+            <div class="form-field">
+                <label for="distance">Distance (km)</label>
+                <input type="number" id="distance" name="distance" min="1" max="5" step="1" required aria-describedby="distance-hint">
+                <p class="hint" id="distance-hint">Enter a whole number from 1 to 5.</p>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Check In</button>
+            <p class="hint" data-geo-status role="status"></p>
+        </form>
+        </div>
+        {% endif %}
+    </main>
+</body>
+</html>

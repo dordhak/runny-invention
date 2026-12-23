@@ -1,64 +1,95 @@
-# Pacemakers Run Club — Pace-Group Matcher & Attendance Tracker
+# Pacemakers Run Club: Pace-Group Matcher & Attendance Tracker
 
-A lightweight Python command-line application built from scratch—with **zero AI-generated code**—to manage run club check-ins, track numbered sessions, sort runners into pace pods (`Fast`, `Medium`, and `Slow`), and maintain persistent attendance and mileage records.
+A lightweight Python app for managing run club check-ins, numbered sessions, pace groups (`Fast`, `Medium` and `Slow`), attendance and mileage. It has a mobile-friendly Flask web app and the original command-line version. Both use the same JSON files.
 
 ## Why I Built This
-Instead of relying on AI tools to generate full applications, I wanted to build a practical, real-world tool completely by hand using core Python fundamentals (lists, dictionaries, functions, conditionals, loops, exception handling, and JSON file I/O) to support organizing group runs at APU.
 
-## Features (v1.0)
-- **Session Tracking (`create_or_get_session`):** Automatically checks if today's date already has an active session in `sessions_list.json`. If not, it prompts once for the session number and run location, then links every checked-in runner's `tp_id` to that session's attendee list.
-- **Check-In & Registration (`add_runner`):** Validates `tp`-prefixed Student IDs, detects returning runners to increment their session count and cumulative mileage (`total_km`), allows pace-group switching, and registers new members.
-- **Today's Pace Pods (`group_by_pace`):** Filters the roster to runners checked in for today's date, displays total and per-pod headcounts, and sorts members into `Fast` (5:00–5:30/km), `Medium` (6:00–6:30/km), and `Slow` (7:00–8:00/km) with `[PACER]` tags.
-- **All-Time Leaderboard (`show_leader`):** Ranks all members by total kilometers run alongside their total session count.
-- **Session History Viewer (`view_sessions`):** Lists all recorded sessions with date, location, and attendee count, plus an optional drill-down by session number to view attendee names.
-- **Privacy Protection:** Public displays (`group_by_pace`, `show_leader`, and `view_sessions`) hide Student IDs (`tp_id`) so sensitive information stays off shared screens.
-- **Admin Controls (`verify_admin`):** Locks organizer tools behind a PIN gate:
-  - **Assign Pacer (`assign_pacer`):** Toggles `[PACER]` status for any registered runner.
-  - **Runner Lookup (`search_runner`):** Searches full runner profiles (TP ID, name, pace group, sessions, total km, and attendance dates) by TP ID or partial name.
+I wanted to build a practical, real-world tool to support organizing group runs at APU, using core Python fundamentals: lists, dictionaries, functions, conditionals, loops, exception handling and JSON file I/O. It started as a command-line app and has since grown into a web app.
 
-## Menu Overview
-```text
-1. Check in / Register New Runner
-2. View Pace Groups
-3. View Leaderboard
-4. View Session
-5. [Admin] Assign Pacer
-6. [Admin] Search Runner
-7. Exit
+## Features
 
-Project Structure
-Plaintext
-run_club/
-├── main.py              # Core CLI menu, session tracking, and runner management
-├── runners_list.json    # Auto-generated local runner records (ignored in Git)
-├── sessions_list.json   # Auto-generated local session records (ignored in Git)
-└── README.md            # Project documentation
-How to Run
-Make sure Python 3 is installed on your machine.
+### Web app (`app.py`)
 
-Navigate to the project folder:
+- **Check-in:** Runners check in with their TP number, pace group and distance (1–5 km) once an organizer has opened today's session.
+- **"I'm Finished" button:** The server checks the runner's location and run time. Kilometres count only once a run is verified.
+- **Pacer review:** Runs with no GPS, outside the venue area or finished too quickly wait for an organizer to approve or reject them.
+- **Batch close:** Organizers can verify all pending runners in a pace group with one tap.
+- **Pace groups:** Shows today's runners by group, with their run status and `[PACER]` tags.
+- **Leaderboard:** Ranks runners by total verified kilometres.
+- **Session history:** Lists each session's date, location and attendees.
+- **Admin tools:** Opening sessions, closing groups, assigning pacers and searching runners all require a PIN.
 
-Bash
+### Command line (`main.py`)
+
+- **Check-in and registration:** Adds new runners, recognizes returning ones, and links them to today's session.
+- **Club views:** Shows today's pace groups, the all-time leaderboard and session history.
+- **Admin tools:** Assigning pacers and looking up runners require a PIN.
+
+The command-line version adds kilometres at check-in, without run verification.
+
+### Privacy
+
+- Student IDs (`tp_id`) are hidden from the leaderboard, pace groups and session history.
+- The web app saves only how far a runner was from the venue, never their coordinates.
+
+## Pace Groups
+
+| Group | Pace per km |
+|---|---|
+| Fast | 5:00–5:30 |
+| Medium | 6:00–6:30 |
+| Slow | 7:00–8:00 |
+
+## How to Run
+
+You need Python 3. From the project folder, install Flask:
+
+```bash
 cd run_club
-Run the application:
+python -m pip install flask
+```
 
-Bash
-python3 main.py
-(Note: On first run, runners_list.json and sessions_list.json will be created automatically when you check in the first runner.)
+Start the web app, then open <http://127.0.0.1:5000>:
 
-Roadmap
-[✅] Milestone 1: Store runner records using dictionaries inside a master list.
+```bash
+python app.py
+```
 
-[✅] Milestone 2: Group and display runners by pace pod (Fast, Medium, Slow).
+Before runners can check in, open **Close Group**, enter the admin PIN and set up today's session.
 
-[✅] Milestone 3: Detect returning runners by Student ID (tp_id) and increment their session count automatically.
+Or start the command-line version, which doesn't need Flask:
 
-[✅] Milestone 4: Add an interactive main menu, attendance leaderboard, and persistent storage using JSON.
+```bash
+python main.py
+```
 
-[✅] Milestone 5: Smooth check-in guardrails (while True validation, try / except ValueError, duplicate handling).
+The JSON data files are created automatically. Don't run both versions at the same time, because the command-line version can overwrite web check-ins.
 
-[✅] Milestone 6: Session tracking, club organizer PIN gate (verify_admin), pacer toggles, and privacy-safe public views.
+### Using it on phones
 
-[ ] Milestone 7: Move from laptop terminal to phone-friendly access (e.g., Flask web app or QR check-in).
+Browsers share location only over HTTPS (or on `localhost`). Without HTTPS, runners can still check in, but every run needs approval. Before hosting the app, change `ADMIN_PIN`, set the `SECRET_KEY` environment variable and turn off debug mode.
 
-[✅] Milestone 8: Build with zero AI-generated code to learn every line from the ground up.
+## Project Structure
+
+```text
+run_club/
+├── app.py               # Flask web app
+├── main.py              # Command-line app
+├── templates/           # Web pages
+├── static/              # Stylesheet and location script
+├── runners_list.json    # Runner records (created automatically, ignored by Git)
+├── sessions_list.json   # Session records (created automatically, ignored by Git)
+└── readme.md
+```
+
+## Roadmap
+
+- [x] Store runner records using dictionaries inside a master list
+- [x] Group and display runners by pace group
+- [x] Detect returning runners by student ID
+- [x] Add a main menu, leaderboard and JSON storage
+- [x] Validate check-in input and handle duplicates
+- [x] Track sessions, add the organizer PIN and pacer toggles, and keep public views private
+- [x] Build a phone-friendly Flask web app
+- [x] Verify runs with GPS, server time and pacer approval
+- [ ] Host the web app over HTTPS for use on phones

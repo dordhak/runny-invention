@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session History - Pacemakers Run Club</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-sessions">
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+        <a class="brand" href="/">Pacemakers</a>
+        <nav aria-label="Main navigation">
+            <ul class="nav-list">
+                <li><a href="/">Home</a></li>
+                <li><a href="/checkin">Check In</a></li>
+                <li><a href="/finish">Finish</a></li>
+                <li><a href="/leaderboard">Leaderboard</a></li>
+                <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/sessions" aria-current="page">Sessions</a></li>
+                <li><a href="/close-group">Close Group</a></li>
+                <li><a href="/assign-pacer">Assign Pacer</a></li>
+                <li><a href="/search">Search Runner</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main id="main">
+        <header class="page-heading">
+            <span class="eyebrow">Club log</span>
+            <h1>Session History</h1>
+            <p class="page-subtitle">Every run, location, and crew in one place.</p>
+        </header>
+        <div class="sessions-list">
+        {% if not sessions %}
+            <p class="empty-state">No sessions have been recorded yet.</p>
+        {% else %}
+            {% for s in sessions %}
+                <section class="session-card" aria-label="Session {{ s['session_number'] }}">
+                    <details>
+                        <summary>
+                            <span>
+                                <span class="session-title">Session #{{ s['session_number'] }}</span>
+                                <span class="session-meta">{{ s['date'] }} · {{ s['location'] }} · {{ s.get('attendees', [])|length }} attendees</span>
+                            </span>
+                        </summary>
+
+                        {% if s.get('attendees') %}
+                            <ul class="session-attendees">
+                                {% for att_id in s['attendees'] %}
+                                    {% set clean_id = att_id.strip().lower().replace(" ", "") %}
+                                    <li>{{ runner_names.get(clean_id, 'Unknown Runner') }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="empty-state">No attendees recorded for this session.</p>
+                        {% endif %}
+                    </details>
+                </section>
+            {% endfor %}
+        {% endif %}
+        </div>
+    </main>
+</body>
+</html>

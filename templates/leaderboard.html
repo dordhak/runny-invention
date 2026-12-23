@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaderboard | Pacemakers Run Club</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-leaderboard">
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+        <a class="brand" href="/">Pacemakers</a>
+        <nav aria-label="Main navigation">
+            <ul class="nav-list">
+                <li><a href="/">Home</a></li>
+                <li><a href="/checkin">Check In</a></li>
+                <li><a href="/finish">Finish</a></li>
+                <li><a href="/leaderboard" aria-current="page">Leaderboard</a></li>
+                <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/sessions">Sessions</a></li>
+                <li><a href="/close-group">Close Group</a></li>
+                <li><a href="/assign-pacer">Assign Pacer</a></li>
+                <li><a href="/search">Search Runner</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main id="main">
+        <header class="page-heading">
+            <span class="eyebrow">Club rankings</span>
+            <h1>Leaderboard</h1>
+            <p class="page-subtitle">Top effort, measured in kilometres.</p>
+        </header>
+        {% if runners %}
+        <div class="podium" aria-label="Top three runners">
+            {% for r in runners[:3] %}
+            <article class="podium-card podium-card--{{ loop.index }}">
+                <span class="podium-rank" aria-label="Rank {{ loop.index }}">{{ loop.index }}</span>
+                <strong class="podium-name">{{ r.name }}</strong>
+                <span class="podium-km">{{ r.total_km | default(r.distance | default(0)) }} km</span>
+            </article>
+            {% endfor %}
+        </div>
+        <div class="table-wrap">
+            <table>
+                <caption>Runners ranked by total kilometres run</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Rank</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">Total km</th>
+                        <th scope="col">Sessions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in runners %}
+                    <tr{% if loop.index <= 3 %} class="rank-{{ loop.index }}"{% endif %}>
+                        <td>
+                            {{ loop.index }}
+                            {% if loop.index == 1 %}<span aria-hidden="true">(1st)</span><span class="visually-hidden">Gold, rank 1</span>
+                            {% elif loop.index == 2 %}<span aria-hidden="true">(2nd)</span><span class="visually-hidden">Silver, rank 2</span>
+                            {% elif loop.index == 3 %}<span aria-hidden="true">(3rd)</span><span class="visually-hidden">Bronze, rank 3</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ r.name }}</td>
+                        <td>{{ r.total_km | default(r.distance | default(0)) }}</td>
+                        <td>{{ r.session | default(0) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state">No runners have checked in yet.</p>
+        {% endif %}
+    </main>
+</body>
+</html>

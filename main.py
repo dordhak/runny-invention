@@ -1,4 +1,4 @@
-# Journey 1: Buidling a project for my run club without AI generated code
+# Journey 1: Buidling a project for my run club
 
 # Task 1: Storing and Printing list of Runners
 #The list will hold runners info rec

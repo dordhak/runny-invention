@@ -6,23 +6,30 @@
     <title>Pace Groups - Pacemakers Run Club</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="page-pace">
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
         <a class="brand" href="/">Pacemakers</a>
-        <nav aria-label="Main">
+        <nav aria-label="Main navigation">
             <ul class="nav-list">
                 <li><a href="/">Home</a></li>
                 <li><a href="/checkin">Check In</a></li>
                 <li><a href="/leaderboard">Leaderboard</a></li>
                 <li><a href="/pace-groups" aria-current="page">Pace Groups</a></li>
+                <li><a href="/sessions">Sessions</a></li>
             </ul>
         </nav>
     </header>
     <main id="main">
-        <h1>Pace Groups</h1>
-        <p>Date: {{ today }}</p>
-        <p>Runners today: {{ total }}</p>
+        <header class="page-heading">
+            <span class="eyebrow">Today's crews</span>
+            <h1>Pace Groups</h1>
+            <p class="page-subtitle">Find the group that matches today's run.</p>
+        </header>
+        <div class="pace-summary" aria-label="Pace group summary">
+            <div class="summary-chip"><strong>{{ today }}</strong><span>Session date</span></div>
+            <div class="summary-chip"><strong>{{ total }}</strong><span>Runners today</span></div>
+        </div>
 
         <div class="pace-grid">
             <section class="pace-card pace-fast" aria-labelledby="fast-heading">

@@ -6,42 +6,56 @@
     <title>Session History - Pacemakers Run Club</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
-    <header>
-        <h1>Session History</h1>
+<body class="page-sessions">
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+        <a class="brand" href="/">Pacemakers</a>
+        <nav aria-label="Main navigation">
+            <ul class="nav-list">
+                <li><a href="/">Home</a></li>
+                <li><a href="/checkin">Check In</a></li>
+                <li><a href="/leaderboard">Leaderboard</a></li>
+                <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/sessions" aria-current="page">Sessions</a></li>
+            </ul>
+        </nav>
     </header>
 
-    <main>
+    <main id="main">
+        <header class="page-heading">
+            <span class="eyebrow">Club log</span>
+            <h1>Session History</h1>
+            <p class="page-subtitle">Every run, location, and crew in one place.</p>
+        </header>
+        <div class="sessions-list">
         {% if not sessions %}
-            <p>No sessions have been recorded yet.</p>
+            <p class="empty-state">No sessions have been recorded yet.</p>
         {% else %}
             {% for s in sessions %}
-                <section aria-label="Session {{ s['session_number'] }}">
+                <section class="session-card" aria-label="Session {{ s['session_number'] }}">
                     <details>
                         <summary>
-                            <strong>Session #{{ s['session_number'] }}</strong>
-                            — {{ s['date'] }} | {{ s['location'] }}
-                            ({{ s.get('attendees', [])|length }} attendees)
+                            <span>
+                                <span class="session-title">Session #{{ s['session_number'] }}</span>
+                                <span class="session-meta">{{ s['date'] }} · {{ s['location'] }} · {{ s.get('attendees', [])|length }} attendees</span>
+                            </span>
                         </summary>
 
                         {% if s.get('attendees') %}
-                            <ul>
+                            <ul class="session-attendees">
                                 {% for att_id in s['attendees'] %}
                                     {% set clean_id = att_id.strip().lower().replace(" ", "") %}
                                     <li>{{ runner_names.get(clean_id, 'Unknown Runner') }}</li>
                                 {% endfor %}
                             </ul>
                         {% else %}
-                            <p>No attendees recorded for this session.</p>
+                            <p class="empty-state">No attendees recorded for this session.</p>
                         {% endif %}
                     </details>
                 </section>
             {% endfor %}
         {% endif %}
+        </div>
     </main>
-
-    <nav aria-label="Back">
-        <a href="/">Back to Main Menu</a>
-    </nav>
 </body>
 </html>

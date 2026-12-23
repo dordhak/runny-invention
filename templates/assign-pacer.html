@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assign Pacer | Pacemakers Run Club</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-admin-pacer">
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+        <a class="brand" href="/">Pacemakers</a>
+        <nav aria-label="Main navigation">
+            <ul class="nav-list">
+                <li><a href="/">Home</a></li>
+                <li><a href="/checkin">Check In</a></li>
+                <li><a href="/finish">Finish</a></li>
+                <li><a href="/leaderboard">Leaderboard</a></li>
+                <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/sessions">Sessions</a></li>
+                <li><a href="/close-group">Close Group</a></li>
+                <li><a href="/assign-pacer" aria-current="page">Assign Pacer</a></li>
+                <li><a href="/search">Search Runner</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main id="main">
+        <header class="page-heading">
+            <span class="eyebrow">Admin tools</span>
+            <h1>Assign Pacer</h1>
+            <p class="page-subtitle">Manage pacer status for registered runners.</p>
+        </header>
+
+        {% if error %}<div class="error-banner" role="alert">{{ error }}</div>{% endif %}
+        {% if message %}<div class="message-banner">{{ message }}</div>{% endif %}
+
+        <section class="admin-card" aria-labelledby="runners-heading">
+            <h2 id="runners-heading">Registered runners</h2>
+            {% if runners %}
+            <ul class="runner-admin-list">
+                {% for runner in runners %}
+                <li class="runner-admin-row">
+                    <div>
+                        <strong class="runner-admin-name">{{ runner.name }}</strong>
+                        <span class="runner-admin-meta">{{ runner.pace_choice }} pace · {{ runner.total_km | default(runner.distance | default(0)) }} km</span>
+                        <span class="pacer-status{% if runner.get('pacer', false) %} pacer-status--active{% endif %}">
+                            {% if runner.get('pacer', false) %}Pacer{% else %}Runner{% endif %}
+                        </span>
+                    </div>
+                    <form method="post" action="/assign-pacer">
+                        <input type="hidden" name="tp_id" value="{{ runner.tp_id }}">
+                        <button type="submit" class="runner-toggle">
+                            {% if runner.get('pacer', false) %}Remove{% else %}Assign{% endif %}
+                        </button>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-state">No runners are registered yet.</p>
+            {% endif %}
+        </section>
+        <form class="admin-lock" method="post" action="/admin/logout">
+            <button type="submit" class="runner-toggle">Lock admin</button>
+        </form>
+    </main>
+</body>
+</html>

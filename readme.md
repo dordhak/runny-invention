@@ -16,7 +16,7 @@ I wanted to build a practical, real-world tool to support organizing group runs 
 - **Batch close:** Organizers can verify all pending runners in a pace group with one tap.
 - **Pace groups:** Shows today's runners by group, with their run status and `[PACER]` tags.
 - **Leaderboard:** Ranks runners by total verified kilometres.
-- **Session history:** Lists each session's date, location and attendees.
+- **Session history:** Lists each session's date, location and attendees, newest first.
 - **Admin tools:** Opening sessions, closing groups, assigning pacers and searching runners all require a PIN.
 
 ### Command line (`main.py`)
@@ -42,28 +42,57 @@ The command-line version adds kilometres at check-in, without run verification.
 
 ## How to Run
 
-You need Python 3. From the project folder, install Flask:
+You need Python 3. Run every command from the project folder (`run_club`).
 
-```bash
-cd run_club
-python -m pip install flask
-```
+### Web app
 
-Start the web app, then open <http://127.0.0.1:5000>:
+1. Create a virtual environment and install Flask. You only need to do this once.
 
-```bash
-python app.py
-```
+   Windows (PowerShell):
 
-Before runners can check in, open **Close Group**, enter the admin PIN and set up today's session.
+   ```powershell
+   python -m venv venv
+   venv\Scripts\python.exe -m pip install flask
+   ```
 
-Or start the command-line version, which doesn't need Flask:
+   macOS or Linux:
+
+   ```bash
+   python3 -m venv venv
+   venv/bin/python -m pip install flask
+   ```
+
+2. Start the app.
+
+   Windows:
+
+   ```powershell
+   venv\Scripts\python.exe app.py
+   ```
+
+   macOS or Linux:
+
+   ```bash
+   venv/bin/python app.py
+   ```
+
+3. Open <http://127.0.0.1:5000> in your browser.
+4. Go to **Close Group**, enter the admin PIN (`ADMIN_PIN` in `app.py`) and open today's session. Runners can't check in until you do.
+5. Runners can now use **Check In**, then **Finish** when their run is done. Allow location access when the browser asks.
+
+Press `Ctrl+C` in the terminal to stop the app.
+
+### Command-line version
+
+This version doesn't need Flask:
 
 ```bash
 python main.py
 ```
 
-The JSON data files are created automatically. Don't run both versions at the same time, because the command-line version can overwrite web check-ins.
+On macOS or Linux, use `python3` instead of `python`.
+
+Both versions create the JSON data files automatically. Don't run them at the same time, because the command-line version can overwrite web check-ins.
 
 ### Using it on phones
 

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login | Pacemakers Run Club</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-admin-login">
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+        <a class="brand" href="/">Pacemakers</a>
+        <nav aria-label="Main navigation">
+            <ul class="nav-list">
+                <li><a href="/">Home</a></li>
+                <li><a href="/checkin">Check In</a></li>
+                <li><a href="/finish">Finish</a></li>
+                <li><a href="/leaderboard">Leaderboard</a></li>
+                <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/sessions">Sessions</a></li>
+                <li><a href="/close-group"{% if next_page == 'close_group' %} aria-current="page"{% endif %}>Close Group</a></li>
+                <li><a href="/assign-pacer"{% if next_page == 'assign_pacer' %} aria-current="page"{% endif %}>Assign Pacer</a></li>
+                <li><a href="/search"{% if next_page == 'search_runner' %} aria-current="page"{% endif %}>Search Runner</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main id="main">
+        <header class="page-heading">
+            <span class="eyebrow">Admin tools</span>
+            <h1>Admin Login</h1>
+            <p class="page-subtitle">Enter the PIN once to unlock the admin pages.</p>
+        </header>
+
+        {% if error %}<div class="error-banner" role="alert">{{ error }}</div>{% endif %}
+
+        <section class="admin-card" aria-labelledby="unlock-heading">
+            <h2 id="unlock-heading">Admin access</h2>
+            <form method="post" action="/admin/login">
+                <input type="hidden" name="next" value="{{ next_page }}">
+                <div class="form-field">
+                    <label for="pin">Admin PIN</label>
+                    <input type="password" id="pin" name="pin" inputmode="numeric" autocomplete="off" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Unlock</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

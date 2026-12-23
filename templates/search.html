@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Runner | Pacemakers Run Club</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-admin-search">
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+        <a class="brand" href="/">Pacemakers</a>
+        <nav aria-label="Main navigation">
+            <ul class="nav-list">
+                <li><a href="/">Home</a></li>
+                <li><a href="/checkin">Check In</a></li>
+                <li><a href="/finish">Finish</a></li>
+                <li><a href="/leaderboard">Leaderboard</a></li>
+                <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/sessions">Sessions</a></li>
+                <li><a href="/close-group">Close Group</a></li>
+                <li><a href="/assign-pacer">Assign Pacer</a></li>
+                <li><a href="/search" aria-current="page">Search Runner</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main id="main">
+        <header class="page-heading">
+            <span class="eyebrow">Admin tools</span>
+            <h1>Search Runner</h1>
+            <p class="page-subtitle">Search by runner name or TP number.</p>
+        </header>
+
+        {% if error %}<div class="error-banner" role="alert">{{ error }}</div>{% endif %}
+
+        <section class="admin-card" aria-labelledby="search-heading">
+            <h2 id="search-heading">Runner lookup</h2>
+            <form method="post" action="/search">
+                <div class="form-field">
+                    <label for="query">Name or TP number</label>
+                    <input type="text" id="query" name="query" value="{{ query }}" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Search</button>
+            </form>
+
+            {% if matches %}
+            <ul class="search-results">
+                {% for runner in matches %}
+                <li class="runner-detail">
+                    <strong class="runner-detail-name">{{ runner.name }}</strong>
+                    <span class="detail-item">TP number<strong>{{ runner.tp_id }}</strong></span>
+                    <span class="detail-item">Pace group<strong>{{ runner.pace_choice }}</strong></span>
+                    <span class="detail-item">Distance<strong>{{ runner.distance | default(0) }} km</strong></span>
+                    <span class="detail-item">Sessions<strong>{{ runner.session | default(0) }}</strong></span>
+                    <span class="detail-item">Total km<strong>{{ runner.total_km | default(runner.distance | default(0)) }}</strong></span>
+                    <span class="detail-item">Pacer<strong>{% if runner.get('pacer', false) %}Yes{% else %}No{% endif %}</strong></span>
+                    <span class="detail-item">Check-in dates<strong>{{ runner.dates | default([]) | join(", ") or "None" }}</strong></span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </section>
+        <form class="admin-lock" method="post" action="/admin/logout">
+            <button type="submit" class="runner-toggle">Lock admin</button>
+        </form>
+    </main>
+</body>
+</html>

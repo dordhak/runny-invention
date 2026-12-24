@@ -1,26 +1,36 @@
-import json
+import hmac
 import math
 import os
-import secrets
-import threading
-import time
 from functools import wraps
 ## reqest (to read from data), redirect(to send the user back to a / or sucess page after submitting )
 ## session is Flask's signed cookie (who is logged in), it is NOT a run club session
 from flask import Flask, render_template, request, redirect, session, flash, url_for
 from datetime import date, datetime, timedelta
 
+import db
+from db import load_runner, load_sessions, save_runner, save_session
+
 ## Creates a flask application object, It creates a flask application which holds data(settings) and actions (functions/methods)
 # it passes the name __name__ look for templates
 app = Flask(__name__)
 
-# The key signs the login cookie so nobody can forge it. Set SECRET_KEY when hosting the app.
-# Without it a random key is made on every start, so a restart logs everyone out.
-app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+# Settings come from .env on your laptop, and from the Vercel dashboard online
+def required_setting(name):
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise RuntimeError(f"{name} is not set. See .env.example.")
+    return value
+
+required_setting("DATABASE_URL")
+ADMIN_PIN = required_setting("ADMIN_PIN")
+# The key signs the login cookie so nobody can forge it
+app.secret_key = required_setting("FLASK_SECRET_KEY")
 # Lax stops other websites from submitting our admin forms with the admin's cookie
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+# Vercel sets VERCEL. There the cookie is only sent over HTTPS, which localhost doesn't have.
+app.config["SESSION_COOKIE_SECURE"] = bool(os.environ.get("VERCEL"))
+app.teardown_appcontext(db.close_connection)
 
-ADMIN_PIN = "2468"
 DEFAULT_GEOFENCE_M = 200
 MIN_MINUTES_PER_KM = 3
 PACE_GROUPS = ["Fast", "Medium", "Slow"]
@@ -32,10 +42,6 @@ FLAG_LABELS = {
     "venue_not_set": "Venue location not set",
     "too_fast": "Finished too quickly",
 }
-
-# Only one request at a time may load, change and save the JSON files.
-# Otherwise two runners finishing together would erase each other's update.
-data_lock = threading.RLock()
 
 # A decorator that maps the URL to a function right below it.
 ## The "/" means the homepage
@@ -55,47 +61,11 @@ def home():
         today_label=f"{now():%A} {now().day} {now():%B}",
     )
 
-def load_runner():
-    if os.path.exists("runners_list.json"):
-        with open("runners_list.json","r") as file:
-            return json.load(file)
-    else:
-        return[]
-
-# Writes to a temporary file first, then swaps it in, so a crash can't leave a half-written file
-def write_json(filename, data):
-    temp_name = filename + ".tmp"
-    with open(temp_name,"w") as file:
-        json.dump(data, file, indent= 4)
-    for attempt in range(5):
-        try:
-            os.replace(temp_name, filename)
-            return
-        except PermissionError:
-            # OneDrive or antivirus can hold the file for a moment on Windows
-            if attempt == 4:
-                raise
-            time.sleep(0.1)
-
-def save_runner(runners_list):
-    write_json("runners_list.json", runners_list)
-
-def save_sessions(sessions_list):
-    write_json("sessions_list.json", sessions_list)
-
-def load_sessions():
-    if os.path.exists("sessions_list.json"):
-        with open("sessions_list.json","r") as file:
-            return json.load(file)
-    else:
-        return[]
-    
-
 # ---------------- Helpers for run validation ----------------
 
-# The server's clock, never the phone's
+# The server's clock in Malaysian time, never the phone's
 def now():
-    return datetime.now().astimezone()
+    return datetime.now(db.CLUB_TZ)
 
 def today_iso():
     return now().date().isoformat()
@@ -246,7 +216,7 @@ def checkin():
         return show_page("Please enter a whole number of km from 1 to 5!!", 400)
     location = parse_location(request.form)
 
-    with data_lock:
+    with db.transaction():
         sessions = load_sessions()
         club_session = find_session(sessions, today)
         if club_session is None:
@@ -294,11 +264,7 @@ def checkin():
             runner["runs"] = {}
         runner["runs"][today] = run
 
-        attendees = club_session.setdefault("attendees", [])
-        if tp_id not in [clean_tp_id(a) for a in attendees]:
-            attendees.append(tp_id)
-        # Attendance first: if the second save fails, the runner can simply check in again
-        save_sessions(sessions)
+        # This also adds them to today's attendance
         save_runner(runners)
 
     # Remember this runner on this phone, so /finish knows who they are
@@ -349,7 +315,7 @@ def finish():
         return show_finish("Please enter a whole number of km from 1 to 5!!", 400)
     location = parse_location(request.form)
 
-    with data_lock:
+    with db.transaction():
         runners = load_runner()
         runner, day = current_run(runners)
         if runner is None:
@@ -450,7 +416,9 @@ def admin_login():
     if next_page not in ADMIN_PAGES:
         next_page = "close_group"
     if request.method == "POST":
-        if request.form.get("pin", "").strip() == ADMIN_PIN:
+        pin = request.form.get("pin", "").strip()
+        # compare_digest takes the same time for any wrong PIN, so the timing gives nothing away
+        if hmac.compare_digest(pin.encode(), ADMIN_PIN.encode()):
             session["is_admin"] = True
             return redirect(url_for(next_page))
         return render_template("admin-login.html", error="Access Denied!! Admin only", next_page=next_page), 403
@@ -469,7 +437,7 @@ def assign_pacer():
     error = None
     message = None
 
-    with data_lock:
+    with db.transaction():
         runners = load_runner()
         if request.method == "POST":
             runner = find_runner(runners, clean_tp_id(request.form.get("tp_id", "")))
@@ -527,26 +495,25 @@ def save_todays_session(form):
         return "Latitude and longitude are not valid. Fill in both, or leave both empty."
 
     today = today_iso()
-    with data_lock:
+    with db.transaction():
         sessions = load_sessions()
         if any(s.get("session_number") == number and s.get("date") != today for s in sessions):
             return f"Session number {number} already exists, try another one!!"
         club_session = find_session(sessions, today)
         if club_session is None:
             club_session = {"session_number": number, "date": today, "location": location_name, "attendees": []}
-            sessions.append(club_session)
         club_session["session_number"] = number
         club_session["location"] = location_name
         club_session["lat"], club_session["lng"] = venue or (None, None)
         club_session["geofence_m"] = geofence_m
-        save_sessions(sessions)
+        save_session(club_session)
     return None
 
 
 # Batch close for one pace group, plus approve and reject. Returns (message, error)
 def close_runs(form, day):
     action = form.get("action")
-    with data_lock:
+    with db.transaction():
         runners = load_runner()
 
         if action == "complete_group":

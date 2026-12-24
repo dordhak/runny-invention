@@ -1,9 +1,13 @@
+{% from "_dates.html" import nice_date %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Close Group | Pacemakers Run Club</title>
+    <meta name="theme-color" content="#10243e">
+    <title>Close group | Pacemakers Run Club</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/bricolage-grotesque-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='geo.js') }}" defer></script>
 </head>
@@ -11,130 +15,154 @@
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
         <a class="brand" href="/">Pacemakers</a>
-        <nav aria-label="Main navigation">
+        <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
+        <nav class="site-nav" id="site-nav" aria-label="Main navigation" popover>
             <ul class="nav-list">
                 <li><a href="/">Home</a></li>
-                <li><a href="/checkin">Check In</a></li>
+                <li><a href="/checkin">Check in</a></li>
                 <li><a href="/finish">Finish</a></li>
                 <li><a href="/leaderboard">Leaderboard</a></li>
-                <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/pace-groups">Pace groups</a></li>
                 <li><a href="/sessions">Sessions</a></li>
-                <li><a href="/close-group" aria-current="page">Close Group</a></li>
-                <li><a href="/assign-pacer">Assign Pacer</a></li>
-                <li><a href="/search">Search Runner</a></li>
+            </ul>
+            <button class="admin-button is-current" type="button" popovertarget="admin-nav">Admin</button>
+            <ul class="nav-list admin-nav" id="admin-nav" aria-label="Admin pages" popover>
+                <li><a href="/close-group" aria-current="page">Close group</a></li>
+                <li><a href="/assign-pacer">Assign pacer</a></li>
+                <li><a href="/search">Search runner</a></li>
             </ul>
         </nav>
     </header>
     <main id="main">
-        <header class="page-heading">
-            <span class="eyebrow">Admin tools</span>
-            <h1>Close Group</h1>
-            <p class="page-subtitle">Open today's session, then verify each group when they are back.</p>
+        <header class="stage masthead masthead--admin">
+            <div class="wrap masthead-grid">
+                <h1>Close group</h1>
+                <p class="lead">Open today's session, then verify each group when they are back.</p>
+                <form method="post" action="/admin/logout">
+                    <button type="submit" class="btn btn-small btn-secondary">Lock admin</button>
+                </form>
+            </div>
+            <nav class="wrap" aria-label="Admin pages">
+                <ul class="admin-tabs">
+                    <li><a href="/close-group" aria-current="page">Close group</a></li>
+                    <li><a href="/assign-pacer">Assign pacer</a></li>
+                    <li><a href="/search">Search runner</a></li>
+                </ul>
+            </nav>
         </header>
 
-        {% for category, text in get_flashed_messages(with_categories=true) %}
-        <div class="{{ category }}-banner" role="{% if category == 'error' %}alert{% else %}status{% endif %}">{{ text }}</div>
-        {% endfor %}
+        <div class="wrap page-body">
+            {% for category, text in get_flashed_messages(with_categories=true) %}
+            <div class="banner banner--{{ category }}" role="{% if category == 'error' %}alert{% else %}status{% endif %}">{{ text }}</div>
+            {% endfor %}
 
-        {% if day != today %}
-        <p class="page-action"><a class="btn btn-secondary" href="/close-group">Back to today</a></p>
-        {% endif %}
-        {% if open_dates %}
-        <div class="review-banner">
-            <strong>Other dates with open runs</strong>
-            <ul class="open-dates">
-                {% for d in open_dates %}
-                <li><a class="text-link" href="/close-group?date={{ d }}">{{ d }}</a></li>
-                {% endfor %}
-            </ul>
-        </div>
-        {% endif %}
-
-        {% if day == today %}
-        <details class="admin-card session-setup"{% if not session_open or form_values.get('lat') is none %} open{% endif %}>
-            <summary>{% if session_open %}Session #{{ form_values.get('session_number') }} · {{ form_values.get('location') }}{% else %}Open today's session{% endif %}</summary>
-            {% if session_open and form_values.get('lat') is none %}
-            <div class="review-banner">No venue location is set, so every run will need approval.</div>
-            {% endif %}
-            <form method="post" action="/close-group">
-                <input type="hidden" name="action" value="save_session">
-                <div class="form-field">
-                    <label for="session_number">Session number</label>
-                    <input type="number" id="session_number" name="session_number" min="1" step="1" value="{{ form_values.get('session_number', '') }}" required>
-                </div>
-                <div class="form-field">
-                    <label for="location">Location</label>
-                    <input type="text" id="location" name="location" value="{{ form_values.get('location', '') }}" required>
-                </div>
-                <div class="venue-grid">
-                    <div class="form-field">
-                        <label for="lat">Latitude</label>
-                        <input type="text" id="lat" name="lat" value="{{ form_values.get('lat') if form_values.get('lat') is not none else '' }}">
-                    </div>
-                    <div class="form-field">
-                        <label for="lng">Longitude</label>
-                        <input type="text" id="lng" name="lng" value="{{ form_values.get('lng') if form_values.get('lng') is not none else '' }}">
-                    </div>
-                </div>
-                <div class="form-field">
-                    <button type="button" class="btn btn-secondary btn-block" data-geo-fill>Use my current location</button>
-                    <p class="hint" data-geo-status role="status">Stand at the venue when you use this.</p>
-                </div>
-                <div class="form-field">
-                    <label for="geofence_m">Geofence (metres)</label>
-                    <input type="number" id="geofence_m" name="geofence_m" min="20" max="5000" step="1" value="{{ form_values.get('geofence_m') or default_geofence }}" required>
-                </div>
-                <button type="submit" class="btn btn-primary">{% if session_open %}Save session{% else %}Open check-in{% endif %}</button>
-            </form>
-        </details>
-        {% endif %}
-
-        <div class="summary-chip close-date"><strong>{{ day }}</strong><span>Run date</span></div>
-
-        <div class="close-grid">
-            {% for pace, rows in groups.items() %}
-            {% set waiting = rows | selectattr("status", "equalto", "pending") | list | length %}
-            <section class="pace-card pace-{{ pace | lower }}" aria-labelledby="{{ pace | lower }}-heading">
-                <h2 id="{{ pace | lower }}-heading">{{ pace }}</h2>
-                <p class="pace-count">{{ rows | length }} runners · {{ waiting }} pending</p>
-                {% if rows %}
-                <ul class="close-list">
-                    {% for r in rows %}
-                    <li class="close-row">
-                        <div class="close-info">
-                            <strong class="runner-admin-name">{{ r.name }}</strong>{% if r.pacer %} <span class="pacer-badge">[PACER]</span>{% endif %}
-                            <span class="runner-admin-meta">{{ r.distance }} km{% if r.minutes is not none %} in {{ r.minutes }} min{% endif %}</span>
-                            {% if r.reasons and r.status != "verified" %}<span class="runner-admin-meta">{{ r.reasons | join(", ") }}</span>{% endif %}
-                        </div>
-                        <span class="status-badge status-badge--{{ r.status }}">{{ r.status | replace("_", " ") }}</span>
-                        {% if r.status != "verified" %}
-                        <form class="close-actions" method="post" action="/close-group">
-                            <input type="hidden" name="date" value="{{ day }}">
-                            <input type="hidden" name="tp_id" value="{{ r.tp_id }}">
-                            {% if r.status != "pending" %}<button type="submit" class="runner-toggle" name="action" value="approve" aria-label="Approve {{ r.name }}">Approve</button>{% endif %}
-                            {% if r.status != "rejected" %}<button type="submit" class="runner-toggle runner-toggle--reject" name="action" value="reject" aria-label="Reject {{ r.name }}">Reject</button>{% endif %}
-                        </form>
-                        {% endif %}
-                    </li>
+            {% if open_dates %}
+            <div class="banner banner--review banner--dates">
+                <strong>Other dates with open runs</strong>
+                <ul class="open-dates">
+                    {% for d in open_dates %}
+                    <li><a class="text-link" href="/close-group?date={{ d }}">{{ nice_date(d) }}</a></li>
                     {% endfor %}
                 </ul>
-                {% else %}
-                <p class="empty-state">No runners in this group.</p>
-                {% endif %}
-                {% if waiting %}
-                <form class="complete-form" method="post" action="/close-group">
-                    <input type="hidden" name="action" value="complete_group">
-                    <input type="hidden" name="date" value="{{ day }}">
-                    <input type="hidden" name="pace" value="{{ pace }}">
-                    <button type="submit" class="btn btn-primary">Complete Group ({{ waiting }})</button>
+            </div>
+            {% endif %}
+
+            {% if day == today %}
+            <details class="card session-setup"{% if not session_open or form_values.get('lat') is none %} open{% endif %}>
+                <summary>
+                    <span>
+                        <strong>{% if session_open %}{{ form_values.get('location') }}{% else %}Open today's session{% endif %}</strong>
+                        <span>{% if session_open %}Session #{{ form_values.get('session_number') }}, check-in is open{% else %}Runners can't check in until you do{% endif %}</span>
+                    </span>
+                </summary>
+                <form method="post" action="/close-group">
+                    {% if session_open and form_values.get('lat') is none %}
+                    <div class="banner banner--review">No venue location is set, so every run will need approval.</div>
+                    {% endif %}
+                    <input type="hidden" name="action" value="save_session">
+                    <div class="setup-grid">
+                        <div class="form-field">
+                            <label for="session_number">Session number</label>
+                            <input type="number" id="session_number" name="session_number" min="1" step="1" value="{{ form_values.get('session_number', '') }}" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="location">Location</label>
+                            <input type="text" id="location" name="location" value="{{ form_values.get('location', '') }}" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="geofence_m">Geofence in metres</label>
+                            <input type="number" id="geofence_m" name="geofence_m" min="20" max="5000" step="1" value="{{ form_values.get('geofence_m') or default_geofence }}" required aria-describedby="geofence-hint">
+                            <p class="hint" id="geofence-hint">Runs further from the venue than this need your approval.</p>
+                        </div>
+                        <div class="form-field venue">
+                            <div class="venue-fields">
+                                <div>
+                                    <label for="lat">Latitude</label>
+                                    <input type="text" id="lat" name="lat" value="{{ form_values.get('lat') if form_values.get('lat') is not none else '' }}">
+                                </div>
+                                <div>
+                                    <label for="lng">Longitude</label>
+                                    <input type="text" id="lng" name="lng" value="{{ form_values.get('lng') if form_values.get('lng') is not none else '' }}">
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-secondary" data-geo-fill>Use my current location</button>
+                            <p class="hint" data-geo-status role="status">Stand at the venue when you use this.</p>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary setup-save">{% if session_open %}Save session{% else %}Open check-in{% endif %}</button>
                 </form>
-                {% endif %}
-            </section>
-            {% endfor %}
+            </details>
+            {% endif %}
+
+            <div class="section-head">
+                <h2>Runs on {{ nice_date(day) }}</h2>
+                {% if day != today %}<a class="text-link" href="/close-group">Back to today</a>{% endif %}
+            </div>
+
+            <div class="pace-grid">
+                {% for pace, rows in groups.items() %}
+                {% set waiting = rows | selectattr("status", "equalto", "pending") | list | length %}
+                <section class="card pace-card pace-{{ pace | lower }}" aria-labelledby="{{ pace | lower }}-heading">
+                    <header class="pace-head">
+                        <h3 id="{{ pace | lower }}-heading">{{ pace }}</h3>
+                        <p>{{ rows | length }} runner{{ "" if rows | length == 1 else "s" }}, {{ waiting }} pending</p>
+                    </header>
+                    {% if rows %}
+                    <ul class="rows">
+                        {% for r in rows %}
+                        <li class="close-row">
+                            <div class="row-main">
+                                <strong class="runner-name">{{ r.name }}</strong>{% if r.pacer %} <span class="pacer-badge">[PACER]</span>{% endif %}
+                                <span class="row-meta">{{ r.distance }} km{% if r.minutes is not none %} in {{ r.minutes }} min{% endif %}</span>
+                                {% if r.reasons and r.status != "verified" %}<span class="row-meta row-meta--flag">{{ r.reasons | join(", ") }}</span>{% endif %}
+                            </div>
+                            <span class="status-badge status-badge--{{ r.status }}">{{ r.status | replace("_", " ") | capitalize }}</span>
+                            {% if r.status != "verified" %}
+                            <form class="close-actions" method="post" action="/close-group">
+                                <input type="hidden" name="date" value="{{ day }}">
+                                <input type="hidden" name="tp_id" value="{{ r.tp_id }}">
+                                {% if r.status != "pending" %}<button type="submit" class="btn btn-small btn-primary" name="action" value="approve" aria-label="Approve {{ r.name }}">Approve</button>{% endif %}
+                                {% if r.status != "rejected" %}<button type="submit" class="btn btn-small btn-danger" name="action" value="reject" aria-label="Reject {{ r.name }}">Reject</button>{% endif %}
+                            </form>
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="pace-empty">No runners in this group</p>
+                    {% endif %}
+                    {% if waiting %}
+                    <form class="complete-form" method="post" action="/close-group">
+                        <input type="hidden" name="action" value="complete_group">
+                        <input type="hidden" name="date" value="{{ day }}">
+                        <input type="hidden" name="pace" value="{{ pace }}">
+                        <button type="submit" class="btn btn-primary">Complete group ({{ waiting }})</button>
+                    </form>
+                    {% endif %}
+                </section>
+                {% endfor %}
+            </div>
         </div>
-        <form class="admin-lock" method="post" action="/admin/logout">
-            <button type="submit" class="runner-toggle">Lock admin</button>
-        </form>
     </main>
 </body>
 </html>

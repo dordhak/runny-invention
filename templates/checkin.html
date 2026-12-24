@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Check In - Pacemakers Run Club</title>
+    <meta name="theme-color" content="#10243e">
+    <title>Check in | Pacemakers Run Club</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/bricolage-grotesque-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='geo.js') }}" defer></script>
 </head>
@@ -11,72 +14,99 @@
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
         <a class="brand" href="/">Pacemakers</a>
-        <nav aria-label="Main navigation">
+        <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
+        <nav class="site-nav" id="site-nav" aria-label="Main navigation" popover>
             <ul class="nav-list">
                 <li><a href="/">Home</a></li>
-                <li><a href="/checkin" aria-current="page">Check In</a></li>
+                <li><a href="/checkin" aria-current="page">Check in</a></li>
                 <li><a href="/finish">Finish</a></li>
                 <li><a href="/leaderboard">Leaderboard</a></li>
-                <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/pace-groups">Pace groups</a></li>
                 <li><a href="/sessions">Sessions</a></li>
-                <li><a href="/close-group">Close Group</a></li>
-                <li><a href="/assign-pacer">Assign Pacer</a></li>
-                <li><a href="/search">Search Runner</a></li>
+            </ul>
+            <button class="admin-button" type="button" popovertarget="admin-nav">Admin</button>
+            <ul class="nav-list admin-nav" id="admin-nav" aria-label="Admin pages" popover>
+                <li><a href="/close-group">Close group</a></li>
+                <li><a href="/assign-pacer">Assign pacer</a></li>
+                <li><a href="/search">Search runner</a></li>
             </ul>
         </nav>
     </header>
-    <main id="main">
-        <header class="page-heading">
-            <span class="eyebrow">Run day</span>
-            <h1>Check In</h1>
-            <p class="page-subtitle">Choose your pace and set today's distance.</p>
+    <main id="main" class="split">
+        <header class="stage split-side">
+            <div>
+                <h1>Check in</h1>
+                <p class="lead">Choose your pace and set today's distance.</p>
+            </div>
         </header>
-        {% if error %}<div class="error-banner" role="alert">{{ error }}</div>{% endif %}
-        {% if already_in %}<p class="page-action"><a class="btn btn-primary" href="/finish">Go to finish page</a></p>{% endif %}
-        {% if not session_open %}
-        <p class="empty-state">Check-in isn't open yet. A pacer needs to open today's session first.</p>
-        {% else %}
-        <div class="checkin-layout">
-        <aside class="checkin-panel">
-            <span class="eyebrow">Before you run</span>
-            <h2>Ready at the line</h2>
-            <p>Use the same TP number for every session so your distance and progress stay in sync.</p>
-            <p>Your phone will ask for your location. We only save how far you are from the venue. If you block it, you can still check in and a pacer will review your run.</p>
-        </aside>
-        <form class="form-card" method="post" action="/checkin" data-geo>
-            <input type="hidden" name="lat">
-            <input type="hidden" name="lng">
-            <div class="form-field">
-                <label for="tp_id">TP number</label>
-                <input type="text" id="tp_id" name="tp_id" required aria-describedby="tp_id-hint">
-                <p class="hint" id="tp_id-hint">Your TP number, starting with tp.</p>
-            </div>
 
-            <div class="form-field">
-                <label for="name">Full name</label>
-                <input type="text" id="name" name="name" aria-describedby="name-hint">
-                <p class="hint" id="name-hint">New runners must enter a name. Returning runners can leave this blank.</p>
+        <div class="split-main">
+            {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
+            {% if already_in %}<p class="page-action"><a class="btn btn-primary" href="/finish">Go to finish page</a></p>{% endif %}
+            {% if not session_open %}
+            <div class="empty-state">
+                <h2>Check-in isn't open yet</h2>
+                <p>A pacer needs to open today's session first.</p>
+                <a class="btn btn-secondary" href="/sessions">See past sessions</a>
             </div>
+            {% else %}
+            {# request.form puts back what was typed when the server returns an error #}
+            <form class="form" method="post" action="/checkin" data-geo>
+                <input type="hidden" name="lat">
+                <input type="hidden" name="lng">
+                <div class="form-field">
+                    <label for="tp_id">TP number</label>
+                    <input type="text" id="tp_id" name="tp_id" value="{{ request.form.get('tp_id', '') }}" required autocapitalize="none" spellcheck="false" aria-describedby="tp_id-hint">
+                    <p class="hint" id="tp_id-hint">Your student number, starting with tp.</p>
+                </div>
 
-            <div class="form-field">
-                <label for="pace_choice">Pace group</label>
-                <select id="pace_choice" name="pace_choice" required>
-                    <option value="Fast">Fast</option>
-                    <option value="Medium">Medium</option>
-                    <option value="Slow">Slow</option>
-                </select>
-            </div>
+                <div class="form-field">
+                    <label for="name">Full name</label>
+                    <input type="text" id="name" name="name" value="{{ request.form.get('name', '') }}" autocomplete="name" aria-describedby="name-hint">
+                    <p class="hint" id="name-hint">New runners must enter a name. Returning runners can leave this blank.</p>
+                </div>
 
-            <div class="form-field">
-                <label for="distance">Distance (km)</label>
-                <input type="number" id="distance" name="distance" min="1" max="5" step="1" required aria-describedby="distance-hint">
-                <p class="hint" id="distance-hint">Enter a whole number from 1 to 5.</p>
-            </div>
+                <fieldset class="form-field">
+                    <legend>Pace group</legend>
+                    <div class="options options--pace">
+                        {% for pace in ("Fast", "Medium", "Slow") %}
+                        <label class="option pace-{{ pace | lower }}">
+                            <input type="radio" name="pace_choice" value="{{ pace }}" required{% if request.form.get("pace_choice") == pace %} checked{% endif %}>
+                            <span><i class="mark" aria-hidden="true"></i>{{ pace }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
 
-            <button type="submit" class="btn btn-primary">Check In</button>
-            <p class="hint" data-geo-status role="status"></p>
-        </form>
+                <fieldset class="form-field">
+                    <legend>Distance in km</legend>
+                    <div class="options options--km">
+                        {% for km in range(1, 6) %}
+                        <label class="option">
+                            <input type="radio" name="distance" value="{{ km }}" required{% if request.form.get("distance") == km | string %} checked{% endif %}>
+                            <span>{{ km }}<span class="visually-hidden"> km</span></span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                <button type="submit" class="btn btn-primary btn-large">Check in</button>
+                <p class="hint" data-geo-status role="status">Your phone will ask for your location when you tap this.</p>
+            </form>
+            {% endif %}
         </div>
+
+        {% if session_open %}
+        <dl class="stage split-notes">
+            <div>
+                <dt>One TP number, every session</dt>
+                <dd>Use the same one each time so your distance and progress stay in sync.</dd>
+            </div>
+            <div>
+                <dt>Why we ask for your location</dt>
+                <dd>We only save how far you are from the venue. If you block it, you can still check in and a pacer will review your run.</dd>
+            </div>
+        </dl>
         {% endif %}
     </main>
 </body>

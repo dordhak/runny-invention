@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#10243e">
     <title>Finish | Pacemakers Run Club</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/bricolage-grotesque-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='geo.js') }}" defer></script>
 </head>
@@ -11,93 +14,116 @@
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
         <a class="brand" href="/">Pacemakers</a>
-        <nav aria-label="Main navigation">
+        <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
+        <nav class="site-nav" id="site-nav" aria-label="Main navigation" popover>
             <ul class="nav-list">
                 <li><a href="/">Home</a></li>
-                <li><a href="/checkin">Check In</a></li>
+                <li><a href="/checkin">Check in</a></li>
                 <li><a href="/finish" aria-current="page">Finish</a></li>
                 <li><a href="/leaderboard">Leaderboard</a></li>
-                <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/pace-groups">Pace groups</a></li>
                 <li><a href="/sessions">Sessions</a></li>
-                <li><a href="/close-group">Close Group</a></li>
-                <li><a href="/assign-pacer">Assign Pacer</a></li>
-                <li><a href="/search">Search Runner</a></li>
+            </ul>
+            <button class="admin-button" type="button" popovertarget="admin-nav">Admin</button>
+            <ul class="nav-list admin-nav" id="admin-nav" aria-label="Admin pages" popover>
+                <li><a href="/close-group">Close group</a></li>
+                <li><a href="/assign-pacer">Assign pacer</a></li>
+                <li><a href="/search">Search runner</a></li>
             </ul>
         </nav>
     </header>
-    <main id="main">
-        <header class="page-heading">
-            <span class="eyebrow">Run day</span>
-            <h1>Finish</h1>
-            <p class="page-subtitle">Tap the button at the venue when your run is done.</p>
-        </header>
-
-        {% if error %}<div class="error-banner" role="alert">{{ error }}</div>{% endif %}
-
-        {% if not runner_name %}
-        <form class="form-card" method="post" action="/finish">
-            <input type="hidden" name="action" value="lookup">
-            <div class="form-field">
-                <label for="tp_id">TP number</label>
-                <input type="text" id="tp_id" name="tp_id" required aria-describedby="tp_id-hint">
-                <p class="hint" id="tp_id-hint">Use the TP number you checked in with today.</p>
+    {% if not runner_name %}
+    <main id="main" class="split">
+        <header class="stage split-side">
+            <div>
+                <h1>Finish</h1>
+                <p class="lead">Tap the button at the venue when your run is done.</p>
             </div>
-            <button type="submit" class="btn btn-primary">Find my run</button>
-            <p class="hint">Not checked in yet? <a class="text-link" href="/checkin">Check in first</a></p>
-        </form>
-        {% else %}
-        <section class="form-card finish-card" aria-labelledby="runner-heading">
-            <div class="finish-top">
-                <h2 id="runner-heading">{{ runner_name }}</h2>
-                <span class="status-badge status-badge--{{ status }}">{{ status | replace("_", " ") }}</span>
+        </header>
+        <div class="split-main">
+            {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
+            <form class="form" method="post" action="/finish">
+                <input type="hidden" name="action" value="lookup">
+                <div class="form-field">
+                    <label for="tp_id">TP number</label>
+                    <input type="text" id="tp_id" name="tp_id" required autocapitalize="none" spellcheck="false" aria-describedby="tp_id-hint">
+                    <p class="hint" id="tp_id-hint">Use the TP number you checked in with today.</p>
+                </div>
+                <button type="submit" class="btn btn-primary btn-large">Find my run</button>
+            </form>
+            <p class="form-foot">Not checked in yet? <a class="text-link" href="/checkin">Check in first</a></p>
+        </div>
+    </main>
+    {% else %}
+    <main id="main" class="stage run-stage">
+        <div class="wrap run-grid">
+            <div class="run-head">
+                {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
+                <h1>{{ runner_name }}</h1>
+                <span class="status-badge status-badge--{{ status }}">{{ status | replace("_", " ") | capitalize }}</span>
             </div>
 
             {% if elapsed is not none %}
-            <p class="finish-clock">
-                <span class="stat-label">{% if finished %}Run time{% else %}Elapsed time{% endif %}</span>
-                <strong class="stat-number"{% if can_finish %} data-elapsed="{{ elapsed }}"{% endif %}>{{ "%d:%02d" | format(elapsed // 60, elapsed % 60) }}</strong>
+            <p class="clock">
+                <span class="clock-label">{% if finished %}Run time{% else %}Elapsed time{% endif %}</span>
+                <strong class="clock-time"{% if can_finish %} data-elapsed="{{ elapsed }}"{% endif %}>{{ "%d:%02d" | format(elapsed // 60, elapsed % 60) }}</strong>
             </p>
             {% endif %}
 
-            {% if status == "verified" %}
-            <div class="message-banner">Your {{ distance }} km counts. Your total is {{ total_km }} km.</div>
-            <a class="btn btn-primary" href="/leaderboard">See the leaderboard</a>
-            {% elif status == "rejected" %}
-            <div class="error-banner">This run was not approved, so no km were added. Speak to a pacer if that looks wrong.</div>
-            {% else %}
-                {% if reasons %}
-                <div class="review-banner">
-                    <strong>A pacer will review this run.</strong>
-                    <ul>
-                        {% for reason in reasons %}
-                        <li>{{ reason }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-                {% endif %}
-                {% if can_finish %}
-                <form method="post" action="/finish" data-geo>
-                    <input type="hidden" name="action" value="finish">
-                    <input type="hidden" name="lat">
-                    <input type="hidden" name="lng">
-                    <div class="form-field">
-                        <label for="distance">Distance you ran (km)</label>
-                        <input type="number" id="distance" name="distance" min="1" max="5" step="1" value="{{ distance }}" required aria-describedby="distance-hint">
-                        <p class="hint" id="distance-hint">Change this if you ran a different distance, from 1 to 5.</p>
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-finish">I'm Finished</button>
-                    <p class="hint" data-geo-status role="status">You can only finish once, so tap this when you are done and back at the venue.</p>
-                </form>
+            <div class="run-action">
+                {% if status == "verified" %}
+                <p class="run-result">Your {{ distance }}&nbsp;km counts</p>
+                <p class="run-note">Your total is {{ total_km }} km.</p>
+                <a class="btn btn-primary btn-large" href="/leaderboard">See the leaderboard</a>
+                {% elif status == "rejected" %}
+                <p class="run-result">This run was not approved</p>
+                <p class="run-note">No km were added. Speak to a pacer if that looks wrong.</p>
                 {% else %}
-                <p class="page-subtitle">Finish recorded for {{ distance }} km. It will count once a pacer approves it.</p>
+                    {% if can_finish %}
+                    <form method="post" action="/finish" data-geo>
+                        <input type="hidden" name="action" value="finish">
+                        <input type="hidden" name="lat">
+                        <input type="hidden" name="lng">
+                        <fieldset class="form-field">
+                            <legend>Distance you ran in km</legend>
+                            <div class="options options--km">
+                                {% for km in range(1, 6) %}
+                                <label class="option">
+                                    <input type="radio" name="distance" value="{{ km }}" required{% if km == distance %} checked{% endif %}>
+                                    <span>{{ km }}<span class="visually-hidden"> km</span></span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </fieldset>
+                        <button type="submit" class="btn btn-primary btn-finish">I'm finished</button>
+                        <p class="hint" data-geo-status role="status">You can only finish once, so tap this when you are done and back at the venue.</p>
+                    </form>
+                    {% else %}
+                    <p class="run-result">Finish recorded for {{ distance }}&nbsp;km</p>
+                    <p class="run-note">It will count once a pacer approves it.</p>
+                    {% endif %}
+                    {% if reasons %}
+                    <div class="run-review">
+                        <strong>A pacer will review this run</strong>
+                        <ul>
+                            {% for reason in reasons %}
+                            <li>{{ reason }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
                 {% endif %}
-            {% endif %}
-        </section>
-        <form class="admin-lock" method="post" action="/finish">
+            </div>
+        </div>
+
+        {# One bar is this runner: at the start line while running, over the finish line when done #}
+        <div class="solo-lane{% if finished or status == 'verified' %} solo-lane--done{% endif %}" aria-hidden="true"><i class="mark"></i></div>
+
+        <form class="wrap run-switch" method="post" action="/finish">
             <input type="hidden" name="action" value="switch">
-            <button type="submit" class="runner-toggle">Not you? Switch runner</button>
+            <button type="submit" class="btn btn-secondary">Not you? Switch runner</button>
         </form>
-        {% endif %}
     </main>
+    {% endif %}
 </body>
 </html>

@@ -1,64 +1,89 @@
+{% from "_dates.html" import nice_date %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Session History - Pacemakers Run Club</title>
+    <meta name="theme-color" content="#10243e">
+    <title>Sessions | Pacemakers Run Club</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/bricolage-grotesque-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body class="page-sessions">
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
         <a class="brand" href="/">Pacemakers</a>
-        <nav aria-label="Main navigation">
+        <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
+        <nav class="site-nav" id="site-nav" aria-label="Main navigation" popover>
             <ul class="nav-list">
                 <li><a href="/">Home</a></li>
-                <li><a href="/checkin">Check In</a></li>
+                <li><a href="/checkin">Check in</a></li>
                 <li><a href="/finish">Finish</a></li>
                 <li><a href="/leaderboard">Leaderboard</a></li>
-                <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/pace-groups">Pace groups</a></li>
                 <li><a href="/sessions" aria-current="page">Sessions</a></li>
-                <li><a href="/close-group">Close Group</a></li>
-                <li><a href="/assign-pacer">Assign Pacer</a></li>
-                <li><a href="/search">Search Runner</a></li>
+            </ul>
+            <button class="admin-button" type="button" popovertarget="admin-nav">Admin</button>
+            <ul class="nav-list admin-nav" id="admin-nav" aria-label="Admin pages" popover>
+                <li><a href="/close-group">Close group</a></li>
+                <li><a href="/assign-pacer">Assign pacer</a></li>
+                <li><a href="/search">Search runner</a></li>
             </ul>
         </nav>
     </header>
-
     <main id="main">
-        <header class="page-heading">
-            <span class="eyebrow">Club log</span>
-            <h1>Session History</h1>
-            <p class="page-subtitle">Every run, location, and crew in one place.</p>
+        <header class="stage masthead">
+            <div class="wrap masthead-grid">
+                <div>
+                    <h1>Sessions</h1>
+                    <p class="lead">Every run the club has held, newest first.</p>
+                </div>
+                {% if sessions %}
+                <dl class="figures">
+                    <div><dt>Sessions held</dt><dd>{{ sessions | length }}</dd></div>
+                    <div><dt>Total check-ins</dt><dd>{{ sessions | map(attribute="attendees", default=[]) | map("length") | sum }}</dd></div>
+                </dl>
+                {% endif %}
+            </div>
         </header>
-        <div class="sessions-list">
-        {% if not sessions %}
-            <p class="empty-state">No sessions have been recorded yet.</p>
-        {% else %}
-            {% for s in sessions %}
-                <section class="session-card" aria-label="Session {{ s['session_number'] }}">
-                    <details>
-                        <summary>
-                            <span>
-                                <span class="session-title">Session #{{ s['session_number'] }}</span>
-                                <span class="session-meta">{{ s['date'] }} · {{ s['location'] }} · {{ s.get('attendees', [])|length }} attendees</span>
-                            </span>
-                        </summary>
 
-                        {% if s.get('attendees') %}
-                            <ul class="session-attendees">
-                                {% for att_id in s['attendees'] %}
-                                    {% set clean_id = att_id.strip().lower().replace(" ", "") %}
-                                    <li>{{ runner_names.get(clean_id, 'Unknown Runner') }}</li>
-                                {% endfor %}
-                            </ul>
-                        {% else %}
-                            <p class="empty-state">No attendees recorded for this session.</p>
-                        {% endif %}
-                    </details>
-                </section>
-            {% endfor %}
-        {% endif %}
+        <div class="wrap page-body">
+            {% if not sessions %}
+            <div class="empty-state">
+                <h2>No sessions yet</h2>
+                <p>Each run is listed here once a pacer opens it.</p>
+            </div>
+            {% else %}
+            <div class="card session-list">
+                {% for s in sessions %}
+                {% set turnout = s.get('attendees', []) | length %}
+                <details class="session"{% if loop.first %} open{% endif %}>
+                    <summary>
+                        <span class="session-number"><span class="visually-hidden">Session </span>#{{ s['session_number'] }}</span>
+                        <span class="session-main">
+                            <strong>{{ s['location'] }}</strong>
+                            <span>{{ nice_date(s['date']) }}</span>
+                        </span>
+                        <span class="session-turnout">
+                            <span class="tally" aria-hidden="true">{% for n in range(turnout) %}<i></i>{% endfor %}</span>
+                            <span>{{ turnout }} runner{{ "" if turnout == 1 else "s" }}</span>
+                        </span>
+                    </summary>
+                    {% if s.get('attendees') %}
+                    <ul class="attendees">
+                        {% for att_id in s['attendees'] %}
+                        {% set clean_id = att_id.strip().lower().replace(" ", "") %}
+                        <li>{{ runner_names.get(clean_id, 'Unknown Runner') }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="attendees-empty">No attendees recorded for this session</p>
+                    {% endif %}
+                </details>
+                {% endfor %}
+            </div>
+            {% endif %}
         </div>
     </main>
 </body>

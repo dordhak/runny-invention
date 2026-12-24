@@ -10,3 +10,5 @@ CLAUDE.md
 __pycache__/
 .env
 qr*.png
+DEPLOY.md
+

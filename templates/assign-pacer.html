@@ -3,66 +3,94 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Assign Pacer | Pacemakers Run Club</title>
+    <meta name="theme-color" content="#10243e">
+    <title>Assign pacer | Pacemakers Run Club</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/bricolage-grotesque-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body class="page-admin-pacer">
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
         <a class="brand" href="/">Pacemakers</a>
-        <nav aria-label="Main navigation">
+        <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
+        <nav class="site-nav" id="site-nav" aria-label="Main navigation" popover>
             <ul class="nav-list">
                 <li><a href="/">Home</a></li>
-                <li><a href="/checkin">Check In</a></li>
+                <li><a href="/checkin">Check in</a></li>
                 <li><a href="/finish">Finish</a></li>
                 <li><a href="/leaderboard">Leaderboard</a></li>
-                <li><a href="/pace-groups">Pace Groups</a></li>
+                <li><a href="/pace-groups">Pace groups</a></li>
                 <li><a href="/sessions">Sessions</a></li>
-                <li><a href="/close-group">Close Group</a></li>
-                <li><a href="/assign-pacer" aria-current="page">Assign Pacer</a></li>
-                <li><a href="/search">Search Runner</a></li>
+            </ul>
+            <button class="admin-button is-current" type="button" popovertarget="admin-nav">Admin</button>
+            <ul class="nav-list admin-nav" id="admin-nav" aria-label="Admin pages" popover>
+                <li><a href="/close-group">Close group</a></li>
+                <li><a href="/assign-pacer" aria-current="page">Assign pacer</a></li>
+                <li><a href="/search">Search runner</a></li>
             </ul>
         </nav>
     </header>
     <main id="main">
-        <header class="page-heading">
-            <span class="eyebrow">Admin tools</span>
-            <h1>Assign Pacer</h1>
-            <p class="page-subtitle">Manage pacer status for registered runners.</p>
+        <header class="stage masthead masthead--admin">
+            <div class="wrap masthead-grid">
+                <h1>Assign pacer</h1>
+                <p class="lead">Pacers lead a group and wear the badge on the pace groups page.</p>
+                <form method="post" action="/admin/logout">
+                    <button type="submit" class="btn btn-small btn-secondary">Lock admin</button>
+                </form>
+            </div>
+            <nav class="wrap" aria-label="Admin pages">
+                <ul class="admin-tabs">
+                    <li><a href="/close-group">Close group</a></li>
+                    <li><a href="/assign-pacer" aria-current="page">Assign pacer</a></li>
+                    <li><a href="/search">Search runner</a></li>
+                </ul>
+            </nav>
         </header>
 
-        {% if error %}<div class="error-banner" role="alert">{{ error }}</div>{% endif %}
-        {% if message %}<div class="message-banner">{{ message }}</div>{% endif %}
+        <div class="wrap page-body page-body--narrow">
+            {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
+            {% if message %}<div class="banner banner--message" role="status">{{ message }}</div>{% endif %}
 
-        <section class="admin-card" aria-labelledby="runners-heading">
-            <h2 id="runners-heading">Registered runners</h2>
             {% if runners %}
-            <ul class="runner-admin-list">
-                {% for runner in runners %}
-                <li class="runner-admin-row">
-                    <div>
-                        <strong class="runner-admin-name">{{ runner.name }}</strong>
-                        <span class="runner-admin-meta">{{ runner.pace_choice }} pace · {{ runner.total_km | default(runner.distance | default(0)) }} km</span>
-                        <span class="pacer-status{% if runner.get('pacer', false) %} pacer-status--active{% endif %}">
-                            {% if runner.get('pacer', false) %}Pacer{% else %}Runner{% endif %}
-                        </span>
-                    </div>
-                    <form method="post" action="/assign-pacer">
-                        <input type="hidden" name="tp_id" value="{{ runner.tp_id }}">
-                        <button type="submit" class="runner-toggle">
-                            {% if runner.get('pacer', false) %}Remove{% else %}Assign{% endif %}
-                        </button>
-                    </form>
-                </li>
-                {% endfor %}
-            </ul>
+            {% for title, group in (("Pacers", runners | selectattr("pacer") | list), ("Runners", runners | rejectattr("pacer") | list)) %}
+            <section class="roster" aria-labelledby="{{ title | lower }}-heading">
+                <div class="section-head">
+                    <h2 id="{{ title | lower }}-heading">{{ title }}</h2>
+                    <p>{{ group | length }}</p>
+                </div>
+                {% if group %}
+                <ul class="card rows">
+                    {% for runner in group %}
+                    <li>
+                        <div class="row-main">
+                            <strong class="runner-name">{{ runner.name }}</strong>{% if runner.get('pacer', false) %} <span class="pacer-badge">[PACER]</span>{% endif %}
+                            <span class="row-meta">{{ runner.pace_choice }} pace, {{ runner.total_km | default(runner.distance | default(0)) }} km</span>
+                        </div>
+                        <form method="post" action="/assign-pacer">
+                            <input type="hidden" name="tp_id" value="{{ runner.tp_id }}">
+                            {% if runner.get('pacer', false) %}
+                            <button type="submit" class="btn btn-small btn-secondary" aria-label="Remove {{ runner.name }} as a pacer">Remove</button>
+                            {% else %}
+                            <button type="submit" class="btn btn-small btn-secondary" aria-label="Assign {{ runner.name }} as a pacer">Assign</button>
+                            {% endif %}
+                        </form>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="roster-empty">{% if title == "Pacers" %}No pacers yet. Assign one from the list below.{% else %}Everyone is a pacer.{% endif %}</p>
+                {% endif %}
+            </section>
+            {% endfor %}
             {% else %}
-            <p class="empty-state">No runners are registered yet.</p>
+            <div class="empty-state">
+                <h2>No runners yet</h2>
+                <p>Runners are registered the first time they check in.</p>
+            </div>
             {% endif %}
-        </section>
-        <form class="admin-lock" method="post" action="/admin/logout">
-            <button type="submit" class="runner-toggle">Lock admin</button>
-        </form>
+        </div>
     </main>
 </body>
 </html>

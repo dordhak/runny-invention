@@ -1,0 +1,14 @@
+[project]
+name = "pacemakers-run-club"
+version = "1.0.0"
+requires-python = ">=3.13"
+# Keep these the same as requirements.txt
+dependencies = [
+    "flask>=3.1,<4",
+    "psycopg[binary]>=3.3,<4",
+    "python-dotenv>=1.2,<2",
+]
+
+# Without this, Vercel could pick main.py (the command-line app) instead
+[tool.vercel]
+entrypoint = "app:app"

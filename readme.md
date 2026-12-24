@@ -1,10 +1,10 @@
 # Pacemakers Run Club: Pace-Group Matcher & Attendance Tracker
 
-A lightweight Python app for managing run club check-ins, numbered sessions, pace groups (`Fast`, `Medium` and `Slow`), attendance and mileage. It has a mobile-friendly Flask web app and the original command-line version. Both use the same JSON files.
+A lightweight Python app for managing run club check-ins, numbered sessions, pace groups (`Fast`, `Medium` and `Slow`), attendance and mileage. It has a mobile-friendly Flask web app that stores its data in Postgres, and the original command-line version, which uses JSON files.
 
 ## Why I Built This
 
-I wanted to build a practical, real-world tool to support organizing group runs at APU, using core Python fundamentals: lists, dictionaries, functions, conditionals, loops, exception handling and JSON file I/O. It started as a command-line app and has since grown into a web app.
+I wanted to build a practical, real-world tool to support organizing group runs at APU, using core Python fundamentals: lists, dictionaries, functions, conditionals, loops, exception handling and JSON file I/O. It started as a command-line app and has since grown into a web app with a database.
 
 ## Features
 
@@ -46,23 +46,27 @@ You need Python 3. Run every command from the project folder (`run_club`).
 
 ### Web app
 
-1. Create a virtual environment and install Flask. You only need to do this once.
+You need a Postgres database. [DEPLOY.md](DEPLOY.md) explains how to create a free one on Neon and put the app online with Vercel.
+
+1. Create a virtual environment and install the packages. You only need to do this once.
 
    Windows (PowerShell):
 
    ```powershell
    python -m venv venv
-   venv\Scripts\python.exe -m pip install flask
+   venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
 
    macOS or Linux:
 
    ```bash
    python3 -m venv venv
-   venv/bin/python -m pip install flask
+   venv/bin/python -m pip install -r requirements.txt
    ```
 
-2. Start the app.
+2. Run `schema.sql` on your database to create the tables.
+3. Copy `.env.example` to `.env` and fill in `DATABASE_URL`, `ADMIN_PIN` and `FLASK_SECRET_KEY`.
+4. Start the app.
 
    Windows:
 
@@ -76,15 +80,15 @@ You need Python 3. Run every command from the project folder (`run_club`).
    venv/bin/python app.py
    ```
 
-3. Open <http://127.0.0.1:5000> in your browser.
-4. Go to **Close Group**, enter the admin PIN (`ADMIN_PIN` in `app.py`) and open today's session. Runners can't check in until you do.
-5. Runners can now use **Check In**, then **Finish** when their run is done. Allow location access when the browser asks.
+5. Open <http://127.0.0.1:5000> in your browser.
+6. Go to **Close Group**, enter your admin PIN and open today's session. Runners can't check in until you do.
+7. Runners can now use **Check In**, then **Finish** when their run is done. Allow location access when the browser asks.
 
 Press `Ctrl+C` in the terminal to stop the app.
 
 ### Command-line version
 
-This version doesn't need Flask:
+This version needs only Python:
 
 ```bash
 python main.py
@@ -92,22 +96,27 @@ python main.py
 
 On macOS or Linux, use `python3` instead of `python`.
 
-Both versions create the JSON data files automatically. Don't run them at the same time, because the command-line version can overwrite web check-ins.
+It creates its own JSON files and doesn't share data with the web app.
 
 ### Using it on phones
 
-Browsers share location only over HTTPS (or on `localhost`). Without HTTPS, runners can still check in, but every run needs approval. Before hosting the app, change `ADMIN_PIN`, set the `SECRET_KEY` environment variable and turn off debug mode.
+Browsers share location only over HTTPS (or on `localhost`), so runners need the online version. Vercel provides HTTPS automatically.
 
 ## Project Structure
 
 ```text
 run_club/
 ├── app.py               # Flask web app
+├── db.py                # Loads and saves the web app's data
+├── schema.sql           # Database tables
+├── import_to_neon.py    # One-time import from the JSON files
+├── make_qr.py           # Makes the check-in QR code
 ├── main.py              # Command-line app
 ├── templates/           # Web pages
 ├── static/              # Stylesheet and location script
-├── runners_list.json    # Runner records (created automatically, ignored by Git)
-├── sessions_list.json   # Session records (created automatically, ignored by Git)
+├── runners_list.json    # Command-line runner records (ignored by Git)
+├── sessions_list.json   # Command-line session records (ignored by Git)
+├── DEPLOY.md            # How to put the web app online
 └── readme.md
 ```
 
@@ -121,4 +130,5 @@ run_club/
 - [x] Track sessions, add the organizer PIN and pacer toggles, and keep public views private
 - [x] Build a phone-friendly Flask web app
 - [x] Verify runs with GPS, server time and pacer approval
+- [x] Store the web app's data in Postgres
 - [ ] Host the web app over HTTPS for use on phones

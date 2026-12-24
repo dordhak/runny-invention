@@ -7,3 +7,6 @@ github/copilot-instructions.md
 CLAUDE.md
 *.backup.json
 *.json.tmp
+__pycache__/
+.env
+qr*.png

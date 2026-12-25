@@ -1,0 +1,18 @@
+{# Shown once, right after a check-in. toast.js moves it into the live region, so screen readers announce it #}
+{% if just_checked_in %}
+<div class="toast-region" aria-live="polite" data-toast-region></div>
+<template data-toast>
+    <div class="toast pace-{{ just_checked_in.pace | lower }}">
+        <svg class="toast-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg>
+        <div class="toast-text">
+            <strong>Checked In</strong>
+            <p>{{ just_checked_in.name }}{% if just_checked_in.pacer %} <span class="pacer-badge">[PACER]</span>{% endif %}</p>
+            <p class="toast-meta"><i class="mark" aria-hidden="true"></i>{{ just_checked_in.pace }}, session {{ just_checked_in.session_count }} once verified</p>
+        </div>
+        <button class="toast-close" type="button" aria-label="Dismiss">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+        </button>
+    </div>
+</template>
+<script src="{{ url_for('static', filename='toast.js') }}" defer></script>
+{% endif %}

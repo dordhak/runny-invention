@@ -3,7 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<<<<<<< Updated upstream
     <title>Check In - Pacemakers Run Club</title>
+=======
+    <meta name="theme-color" content="#0e1013">
+    <title>Check in | Pacemakers Run Club</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/bricolage-grotesque-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+>>>>>>> Stashed changes
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='geo.js') }}" defer></script>
 </head>
@@ -31,6 +38,7 @@
             <h1>Check In</h1>
             <p class="page-subtitle">Choose your pace and set today's distance.</p>
         </header>
+<<<<<<< Updated upstream
         {% if error %}<div class="error-banner" role="alert">{{ error }}</div>{% endif %}
         {% if already_in %}<p class="page-action"><a class="btn btn-primary" href="/finish">Go to finish page</a></p>{% endif %}
         {% if not session_open %}
@@ -76,6 +84,67 @@
             <button type="submit" class="btn btn-primary">Check In</button>
             <p class="hint" data-geo-status role="status"></p>
         </form>
+=======
+
+        <div class="split-main checkin-main">
+            {# The same track as the home page, seen through the glass card #}
+            <div class="track" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="checkin-card">
+                {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
+                {% if already_in %}<p class="page-action"><a class="btn btn-primary" href="/finish">Go to finish page</a></p>{% endif %}
+                {% if not session_open %}
+                <div class="empty-state">
+                    <h2>Check-in isn't open yet</h2>
+                    <p>A pacer needs to open today's session first.</p>
+                    <a class="btn btn-secondary" href="/sessions">See past sessions</a>
+                </div>
+                {% else %}
+                {# request.form puts back what was typed when the server returns an error #}
+                <form class="form" method="post" action="/checkin" data-geo>
+                    <input type="hidden" name="lat">
+                    <input type="hidden" name="lng">
+                    <div class="form-field">
+                        <label for="tp_id">TP number</label>
+                        <input type="text" id="tp_id" name="tp_id" value="{{ request.form.get('tp_id', '') }}" required autocapitalize="none" spellcheck="false" aria-describedby="tp_id-hint">
+                        <p class="hint" id="tp_id-hint">Your student number, starting with tp.</p>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="name">Full name</label>
+                        <input type="text" id="name" name="name" value="{{ request.form.get('name', '') }}" autocomplete="name" aria-describedby="name-hint">
+                        <p class="hint" id="name-hint">New runners must enter a name. Returning runners can leave this blank.</p>
+                    </div>
+
+                    <fieldset class="form-field">
+                        <legend>Pace group</legend>
+                        <div class="options options--pace">
+                            {% for pace in ("Fast", "Medium", "Slow") %}
+                            <label class="option pace-{{ pace | lower }}">
+                                <input type="radio" name="pace_choice" value="{{ pace }}" required{% if request.form.get("pace_choice") == pace %} checked{% endif %}>
+                                <span><i class="mark" aria-hidden="true"></i>{{ pace }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="form-field">
+                        <legend>Distance in km</legend>
+                        <div class="options options--km">
+                            {% for km in range(1, 6) %}
+                            <label class="option">
+                                <input type="radio" name="distance" value="{{ km }}" required{% if request.form.get("distance") == km | string %} checked{% endif %}>
+                                <span>{{ km }}<span class="visually-hidden"> km</span></span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+
+                    <button type="submit" class="btn btn-primary btn-large">Check in</button>
+                    <p class="hint" data-geo-status role="status">Your phone will ask for your location when you tap this.</p>
+                </form>
+                {% endif %}
+            </div>
+>>>>>>> Stashed changes
         </div>
         {% endif %}
     </main>

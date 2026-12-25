@@ -270,6 +270,14 @@ def checkin():
     # Remember this runner on this phone, so /finish knows who they are
     session["tp_id"] = tp_id
     session["run_date"] = today
+    # Shown once on the next page, then removed by show_finish(). Never put the tp_id in here.
+    session["just_checked_in"] = {
+        "name": runner["name"][:80],  # the cookie has a size limit
+        "pace": pace_choice,
+        "pacer": bool(runner.get("pacer", False)),
+        # credit_run() adds this session to the total once the run is verified
+        "session_count": runner.get("session", 0) + 1,
+    }
     return redirect("/finish")
 
 
@@ -344,9 +352,12 @@ def finish():
 
 
 def show_finish(error=None, code=200):
+    # pop() means a refresh finds nothing. no-store stops the Back button from replaying a saved copy.
+    just_checked_in = session.pop("just_checked_in", None)
+    headers = {"Cache-Control": "no-store"} if just_checked_in else {}
     runner, day = current_run(load_runner())
     if runner is None:
-        return render_template("finish.html", error=error, runner_name=None), code
+        return render_template("finish.html", error=error, runner_name=None), code, headers
     run = get_run(runner, day) or {}
     status = run_status(runner, day)
     end = now()
@@ -363,7 +374,8 @@ def show_finish(error=None, code=200):
         can_finish=status in ("pending", "pending_review") and not run.get("finish_time"),
         reasons=[FLAG_LABELS.get(f, f) for f in run.get("flags", [])],
         total_km=total_km(runner),
-    ), code
+        just_checked_in=just_checked_in,
+    ), code, headers
 
 # Adding in the leaderboard route to app.py 
 # @app.route("/leadeboard", methods=["GET"])

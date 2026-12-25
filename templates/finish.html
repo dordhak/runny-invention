@@ -3,6 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<<<<<<< Updated upstream
+=======
+    <meta name="theme-color" content="#0e1013">
+>>>>>>> Stashed changes
     <title>Finish | Pacemakers Run Club</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='geo.js') }}" defer></script>
@@ -25,11 +29,22 @@
             </ul>
         </nav>
     </header>
+<<<<<<< Updated upstream
     <main id="main">
         <header class="page-heading">
             <span class="eyebrow">Run day</span>
             <h1>Finish</h1>
             <p class="page-subtitle">Tap the button at the venue when your run is done.</p>
+=======
+    {% include "_checkin_toast.html" %}
+    {% if not runner_name %}
+    <main id="main" class="split">
+        <header class="stage split-side">
+            <div>
+                <h1>Finish</h1>
+                <p class="lead">Tap the button at the venue when your run is done.</p>
+            </div>
+>>>>>>> Stashed changes
         </header>
 
         {% if error %}<div class="error-banner" role="alert">{{ error }}</div>{% endif %}

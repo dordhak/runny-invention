@@ -11,16 +11,17 @@ I wanted to build a practical, real-world tool to support organizing group runs 
 ### Web app (`app.py`)
 
 - **Google sign-in:** Each runner signs in with their own Google account and sets up a profile once: name, TP number, pace group and, if they like, a photo, weekly goal and emergency contact.
-- **Check-in:** Signed-in runners choose a pace group and distance (1–5 km) once an organizer has opened today's session.
+- **Planned runs:** Organizers plan runs ahead, once or weekly, and can cancel one. The home page shows the next runs with directions and a calendar file.
+- **Check-in:** Signed-in runners choose a pace group and distance (1–5 km). It opens by itself 1 hour before a planned run, or straight away when an organizer opens a session on the spot.
 - **"I'm Finished" button:** The server checks the runner's location and run time. Kilometres count only once a run is verified.
 - **Run review:** Runs with no GPS, outside the venue area or finished too quickly wait for an organizer to approve or reject them.
 - **Batch close:** Organizers can verify all pending runners in a pace group with one tap.
 - **Pace groups:** Shows today's runners by group, with their run status and `[PACER]` tags.
-- **Leaderboard:** Ranks runners by total verified kilometres.
-- **My runs:** Shows each runner their own history, which nobody else can open.
+- **Leaderboard:** Ranks runners by verified kilometres, this month or all time.
+- **My runs:** Shows each runner their own history and streak, which nobody else can open.
 - **Strava (test version):** Compares a runner's Strava runs with their check-ins. It uses made-up runs until `STRAVA_MODE` is set to `live` with real keys.
 - **Session history:** Lists each session's date, location and attendees, newest first.
-- **Admin tools:** Only the Google accounts listed in `ADMIN_EMAILS` can open sessions, close groups, assign pacers and search runners.
+- **Admin tools:** Only the Google accounts listed in `ADMIN_EMAILS` can plan and open sessions, close groups, assign pacers and search runners.
 
 ### Command line (`main.py`)
 
@@ -91,7 +92,7 @@ You need a Postgres database. [DEPLOY.md](DEPLOY.md) explains how to create a fr
    ```
 
 5. Open <http://127.0.0.1:5000> in your browser. Use that address and not `localhost`, because Google checks it.
-6. Sign in with an account from `ADMIN_EMAILS`, go to **Close group** and open today's session. Runners can't check in until you do.
+6. Sign in with an account from `ADMIN_EMAILS`. Use **Plan runs** to add the next runs, or **Close group** to open one right now. Runners can't check in without one.
 7. Runners can now sign in and use **Check in**, then **Finish** when their run is done. Allow location access when the browser asks.
 
 Press `Ctrl+C` in the terminal to stop the app.
@@ -130,6 +131,7 @@ run_club/
 ├── member_profile.py    # Onboarding, profile, run history and photos
 ├── strava_routes.py     # Connecting, syncing and disconnecting Strava
 ├── services/            # Strava and photo storage, both replaceable
+├── schedule.py          # Planned runs, and when check-in opens
 ├── club.py              # Small helpers the files above share
 ├── db.py                # Loads and saves the web app's data
 ├── schema.sql           # First database tables
@@ -161,4 +163,5 @@ run_club/
 - [x] Store the web app's data in Postgres
 - [x] Host the web app over HTTPS for use on phones
 - [x] Replace the shared PIN with Google sign-in and member profiles
+- [x] Plan runs ahead, and add a monthly leaderboard and streaks
 - [ ] Connect the real Strava

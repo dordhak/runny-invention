@@ -119,6 +119,9 @@ def load_sessions():
             "lat": row["lat"],
             "lng": row["lng"],
             "geofence_m": row["geofence_m"],
+            # get() keeps the site open if this code goes online before migration 002
+            "start_time": row["start_time"].strftime("%H:%M") if row.get("start_time") else None,
+            "cancelled": row.get("cancelled", False),
         }
     for row in connection.execute(
         "SELECT session_id, tp_id FROM session_attendees WHERE session_id IS NOT NULL ORDER BY id"
@@ -196,16 +199,19 @@ def write_sessions(connection, sessions):
     with connection.cursor() as cursor:
         cursor.executemany(
             """
-            INSERT INTO sessions (session_number, date, location, lat, lng, geofence_m)
-            VALUES (%(session_number)s, %(date)s, %(location)s, %(lat)s, %(lng)s, %(geofence_m)s)
+            INSERT INTO sessions (session_number, date, location, lat, lng, geofence_m, start_time, cancelled)
+            VALUES (%(session_number)s, %(date)s, %(location)s, %(lat)s, %(lng)s, %(geofence_m)s, %(start_time)s, %(cancelled)s)
             ON CONFLICT (date) DO UPDATE SET
                 session_number = EXCLUDED.session_number,
                 location = EXCLUDED.location,
                 lat = EXCLUDED.lat,
                 lng = EXCLUDED.lng,
-                geofence_m = EXCLUDED.geofence_m
+                geofence_m = EXCLUDED.geofence_m,
+                start_time = EXCLUDED.start_time,
+                cancelled = EXCLUDED.cancelled
             """,
-            sessions,
+            # Sessions from the old JSON files have neither
+            [{"start_time": None, "cancelled": False, **club_session} for club_session in sessions],
         )
 
 

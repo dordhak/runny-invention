@@ -1,0 +1,8 @@
+{# Links between the admin pages. Short names, so all four fit on a small phone. #}
+<nav class="wrap" aria-label="Admin pages">
+    <ul class="tabs">
+        {% for href, label in (("/plan-runs", "Plan"), ("/close-group", "Close"), ("/assign-pacer", "Pacers"), ("/search", "Search")) %}
+        <li><a href="{{ href }}"{% if request.path == href %} aria-current="page"{% endif %}>{{ label }}</a></li>
+        {% endfor %}
+    </ul>
+</nav>

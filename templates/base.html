@@ -1,7 +1,7 @@
 {% from "_avatar.html" import avatar %}
 {% from "_flashes.html" import flashes %}
 {% macro nav_link(href, label) %}<li><a href="{{ href }}"{% if request.path == href %} aria-current="page"{% endif %}>{{ label }}</a></li>{% endmacro %}
-{% set admin_pages = ("/close-group", "/assign-pacer", "/search") %}
+{% set admin_pages = ("/plan-runs", "/close-group", "/assign-pacer", "/search") %}
 {% set account_pages = ("/profile", "/my-runs") %}
 <!DOCTYPE html>
 <html lang="en">
@@ -32,6 +32,7 @@
             {% if current_user and current_user.role == "admin" %}
             <button class="sub-button{% if request.path in admin_pages %} is-current{% endif %}" type="button" popovertarget="admin-nav">Admin</button>
             <ul class="nav-list sub-nav" id="admin-nav" aria-label="Admin pages" popover>
+                {{ nav_link("/plan-runs", "Plan runs") }}
                 {{ nav_link("/close-group", "Close group") }}
                 {{ nav_link("/assign-pacer", "Assign pacer") }}
                 {{ nav_link("/search", "Search runner") }}

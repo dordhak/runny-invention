@@ -25,9 +25,9 @@
                 </div>
                 {% elif not session_open %}
                 <div class="empty-state">
-                    <h2>Check-in isn't open yet</h2>
-                    <p>An organiser needs to open today's session first.</p>
-                    <a class="btn btn-secondary" href="/sessions">See past sessions</a>
+                    <h2>{{ closed[0] }}</h2>
+                    <p>{{ closed[1] }}</p>
+                    <a class="btn btn-secondary" href="/sessions">See the next runs</a>
                 </div>
                 {% else %}
                 {# Starts on the choices saved in the profile. After an error, request.form puts back what was chosen. #}

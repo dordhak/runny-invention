@@ -10,7 +10,13 @@
             <div class="wrap masthead-grid">
                 <div>
                     <h1>Leaderboard</h1>
-                    <p class="lead">{% if runners %}{{ club.km }} km run by the club so far.{% else %}Ranked by total km run.{% endif %}</p>
+                    <p class="lead">{% if runners %}{{ club.km }} km run by the club {% if period == "month" %}in {{ month_name }}{% else %}so far{% endif %}.{% else %}Ranked by verified km.{% endif %}</p>
+                    <nav aria-label="Leaderboard period">
+                        <ul class="tabs">
+                            <li><a href="/leaderboard"{% if period == "month" %} aria-current="page"{% endif %}>{{ month_name }}</a></li>
+                            <li><a href="/leaderboard?period=all"{% if period == "all" %} aria-current="page"{% endif %}>All time</a></li>
+                        </ul>
+                    </nav>
                 </div>
                 {% if runners %}
                 <ol class="podium" aria-label="Top three runners">
@@ -33,12 +39,12 @@
             {% set top_km = runners[0].total_km %}
             <div class="card table-card">
                 <table>
-                    <caption class="visually-hidden">Runners ranked by total kilometres run</caption>
+                    <caption class="visually-hidden">Runners ranked by kilometres run {% if period == "month" %}in {{ month_name }}{% else %}in total{% endif %}</caption>
                     <thead>
                         <tr>
                             <th scope="col">Rank</th>
                             <th scope="col">Name</th>
-                            <th scope="col">Total km</th>
+                            <th scope="col">{% if period == "month" %}Km{% else %}Total km{% endif %}</th>
                             <th scope="col">Sessions</th>
                         </tr>
                     </thead>
@@ -63,8 +69,8 @@
             </div>
             {% else %}
             <div class="empty-state">
-                <h2>No km on the board yet</h2>
-                <p>Runners appear here after their first verified run.</p>
+                <h2>No km {% if period == "month" %}in {{ month_name }}{% else %}on the board{% endif %} yet</h2>
+                <p>Runners appear here after their first verified run{% if period == "month" %} of the month{% endif %}.</p>
                 <a class="btn btn-primary" href="/checkin">Check in</a>
             </div>
             {% endif %}

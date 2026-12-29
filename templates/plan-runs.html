@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Plan runs{% endblock %}
+{% block body_class %}page-plan-runs{% endblock %}
+{% block content %}
+    <main id="main">
+        <header class="stage masthead masthead--admin">
+            <div class="wrap masthead-grid">
+                <h1>Plan runs</h1>
+                <p class="lead">Runners see planned runs on the home page. Check-in opens by itself 1 hour before the start.</p>
+            </div>
+            {% include "_admin_tabs.html" %}
+        </header>
+
+        <div class="wrap page-body">
+            {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
+            <form class="card plan-form" method="post" action="/plan-runs">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="plan">
+                <div class="plan-grid">
+                    <div class="form-field">
+                        <label for="date">Date</label>
+                        <input type="date" id="date" name="date" min="{{ today }}" value="{{ form_values.get('date', '') }}" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="start_time">Start time</label>
+                        <input type="time" id="start_time" name="start_time" value="{{ form_values.get('start_time', '') }}" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="weeks">Repeat</label>
+                        <select id="weeks" name="weeks">
+                            {% for weeks in repeat_weeks %}
+                            <option value="{{ weeks }}"{% if form_values.get('weeks') == weeks | string %} selected{% endif %}>{% if weeks == 1 %}Just once{% else %}Weekly, {{ weeks }} runs{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-field plan-place">
+                        <label for="location">Meeting place</label>
+                        <input type="text" id="location" name="location" maxlength="80" list="venues" autocomplete="off" value="{{ form_values.get('location', '') }}" required aria-describedby="location-hint">
+                        <datalist id="venues">{% for venue in venues %}<option value="{{ venue }}"></option>{% endfor %}</datalist>
+                        <p class="hint" id="location-hint">Use the same name each time, so the saved GPS location is used too.</p>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary setup-save">Save plan</button>
+                <p class="hint">Saving a date that is already planned changes its time and place.</p>
+            </form>
+
+            <div class="section-head plan-head">
+                <h2>Coming up</h2>
+            </div>
+            {% if upcoming %}
+            <ul class="card rows">
+                {% for run in upcoming %}
+                <li class="close-row">
+                    <div class="row-main">
+                        <strong class="runner-name">{{ run.day }}{% if run.time %}, {{ run.time }}{% endif %}</strong>
+                        <span class="row-meta">#{{ run.number }}, {{ run.location }}, {{ run.when }}</span>
+                        {% if not run.has_venue and not run.cancelled %}<span class="row-meta row-meta--flag">No GPS location yet. Add it on the Close page when you're there, or every run will need approval.</span>{% endif %}
+                    </div>
+                    {% if run.cancelled %}<span class="status-badge status-badge--rejected">Cancelled</span>{% endif %}
+                    <form class="plan-action" method="post" action="/plan-runs">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="date" value="{{ run.date }}">
+                        {% if run.cancelled %}
+                        <button type="submit" class="btn btn-small btn-secondary" name="action" value="restore" aria-label="Bring back {{ run.day }}">Bring back</button>
+                        {% else %}
+                        <button type="submit" class="btn btn-small btn-danger" name="action" value="cancel" aria-label="Cancel {{ run.day }}">Cancel run</button>
+                        {% endif %}
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="roster-empty">Nothing planned yet.</p>
+            {% endif %}
+        </div>
+    </main>
+{% endblock %}

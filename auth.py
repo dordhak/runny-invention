@@ -16,7 +16,7 @@ oauth = OAuth()
 # so a link can't use our login page to send people to another website.
 NEXT_PAGES = {
     "checkin", "finish", "profile.profile", "profile.my_runs",
-    "close_group", "assign_pacer", "search_runner",
+    "plan_runs", "close_group", "assign_pacer", "search_runner",
 }
 
 

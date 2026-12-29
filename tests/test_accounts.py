@@ -11,7 +11,7 @@ import re
 import threading
 import time
 import unittest
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 from urllib.parse import parse_qs, urlparse
@@ -40,6 +40,7 @@ import app as web
 import auth
 import club
 import db
+import schedule
 from services import strava_service
 
 ROOT = Path(__file__).parent.parent
@@ -94,7 +95,7 @@ class Browser:
         return self.client.get(url)
 
     def text(self, url):
-        return self.get(url).get_data(as_text=True)
+        return self.get(url).get_data(as_text=True).replace("\u00a0", " ")
 
     def token(self):
         if self.saved_token is None:
@@ -170,7 +171,7 @@ class Case(unittest.TestCase):
 class SignIn(Case):
     def test_private_pages_need_a_login(self):
         for url, page in (("/checkin", "checkin"), ("/finish", "finish"), ("/profile", "profile.profile"), ("/my-runs", "profile.my_runs"),
-                          ("/close-group", "close_group"), ("/assign-pacer", "assign_pacer"), ("/search", "search_runner")):
+                          ("/plan-runs", "plan_runs"), ("/close-group", "close_group"), ("/assign-pacer", "assign_pacer"), ("/search", "search_runner")):
             self.assertGoesTo(Browser().get(url), f"/login?next={page}")
         self.assertEqual(urlparse(Browser().get("/onboarding").location).path, "/login")
 
@@ -379,11 +380,11 @@ class Profiles(Case):
         sql("UPDATE runners SET total_km = 5 WHERE tp_id = 'tp000001'")
         secrets = [*private.values(), "member1@example.com", "tp000001", "TP000001"]
         for browser in (Browser(), ben):
-            for url in ("/", "/leaderboard", "/pace-groups", "/sessions", "/profile", "/my-runs", "/checkin", "/finish"):
+            for url in ("/", "/leaderboard", "/leaderboard?period=all", "/pace-groups", "/sessions", "/profile", "/my-runs", "/checkin", "/finish"):
                 page = browser.text(url)
                 for secret in secrets:
                     self.assertNotIn(secret, page, url)
-        self.assertIn("Member 1", Browser().text("/leaderboard"))
+        self.assertIn("Member 1", Browser().text("/leaderboard?period=all"))
         own, found = ana.text("/profile"), boss.post("/search", {"query": "Member 1"}).get_data(as_text=True)
         for secret in private.values():
             self.assertIn(secret, own)
@@ -526,6 +527,201 @@ class Runs(Case):
         self.assertIn("I'm finished", ana.text("/finish"))
         sql("UPDATE session_attendees SET run_date = run_date - 1")
         self.assertIn("No run to finish", ana.text("/finish"))
+
+
+class Planning(Case):
+    """Planned runs, with the clock fixed. Thursday 14 January 2027 is run day."""
+
+    DAY = "2027-01-14"
+
+    def setUp(self):
+        super().setUp()
+        self.clock(self.DAY, "12:00")
+        self.boss = admin()
+
+    # Every file that asks for the time gets this one
+    def clock(self, day, time_of_day):
+        moment = datetime.fromisoformat(f"{day}T{time_of_day}:00+08:00")
+        for module in (web, club, schedule):
+            patch = mock.patch.object(module, "now", return_value=moment)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def plan(self, **changes):
+        return self.boss.post("/plan-runs", {"action": "plan", "date": self.DAY, "start_time": "18:00", "weeks": "1", "location": "Test Park", **changes})
+
+    def days(self):
+        return [(s["session_number"], s["date"].isoformat(), s["cancelled"]) for s in sql("SELECT * FROM sessions ORDER BY date")]
+
+    def check_in(self, browser, **place):
+        return browser.post("/checkin", {"pace_choice": "Fast", "distance": "3", **(place or VENUE)})
+
+    def test_only_admins_can_plan(self):
+        ana = member(1)
+        self.assertEqual(ana.get("/plan-runs").status_code, 403)
+        self.assertEqual(ana.post("/plan-runs", {"action": "plan", "date": self.DAY, "start_time": "18:00", "weeks": "1", "location": "X"}).status_code, 403)
+        ana.post("/logout")
+        self.assertGoesTo(ana.get("/plan-runs"), "/login?next=plan_runs")
+        self.assertEqual(self.days(), [])
+
+    def test_weekly_runs(self):
+        self.assertGoesTo(self.plan(weeks="4"), "/plan-runs")
+        self.assertEqual(self.days(), [(1, "2027-01-14", False), (2, "2027-01-21", False), (3, "2027-01-28", False), (4, "2027-02-04", False)])
+        # Planning a date again changes it, and adds no second run
+        self.plan(date="2027-01-21", start_time="07:30", location="Lake")
+        self.assertEqual(len(self.days()), 4)
+        changed = sql("SELECT * FROM sessions WHERE date = '2027-01-21'")[0]
+        self.assertEqual((changed["session_number"], changed["location"], changed["start_time"].isoformat()), (2, "Lake", "07:30:00"))
+
+    def test_bad_plans_are_explained(self):
+        for changes in ({"date": "2027-01-13"}, {"date": "2029-01-01"}, {"date": "soon"}, {"start_time": ""}, {"start_time": "25:00"},
+                        {"weeks": "3"}, {"weeks": "x"}, {"location": "  "}, {"location": "x" * 81}):
+            reply = self.plan(**changes)
+            self.assertEqual(reply.status_code, 400, changes)
+            self.assertIn('role="alert"', reply.get_data(as_text=True))
+        self.assertIn('value="Kept Park"', self.plan(location="Kept Park", date="").get_data(as_text=True))
+        self.assertEqual(self.days(), [])
+
+    def test_check_in_opens_an_hour_before(self):
+        ana = member(1)
+        self.plan()
+        self.assertIn("Next run: Thursday 14 January, 6:00 pm", Browser().text("/"))
+        self.assertIn("Check-in opens at 5:00 pm", Browser().text("/"))
+        self.assertIn("It opens at 5:00 pm", ana.text("/checkin"))
+        self.clock(self.DAY, "16:59")
+        self.assertEqual(self.check_in(ana).status_code, 400)
+        self.assertEqual(sql("SELECT 1 FROM session_attendees"), [])
+        self.clock(self.DAY, "17:00")
+        self.assertIn("Check-in is open at Test Park", Browser().text("/"))
+        self.assertGoesTo(self.check_in(ana), "/finish")
+
+    def test_tomorrows_run_does_not_open_today(self):
+        self.plan(date="2027-01-15", start_time="00:30")
+        self.clock(self.DAY, "23:45")
+        self.assertEqual(self.check_in(member(1)).status_code, 400)
+        page = Browser().text("/sessions")
+        self.assertIn("Coming up", page)
+        self.assertNotIn("Sessions held", page)
+
+    def test_cancel_and_bring_back(self):
+        ana = member(1)
+        self.plan(weeks="2")
+        self.clock(self.DAY, "17:30")
+        self.boss.post("/plan-runs", {"action": "cancel", "date": self.DAY})
+        self.assertIn("Thursday 14 January is cancelled", Browser().text("/"))
+        self.assertIn("Next run: Thursday 21 January", Browser().text("/"))
+        self.assertIn("run is cancelled", ana.text("/checkin"))
+        self.assertEqual(self.check_in(ana).status_code, 400)
+        self.assertEqual(Browser().get(f"/calendar/{self.DAY}.ics").status_code, 404)
+        self.boss.post("/plan-runs", {"action": "restore", "date": self.DAY})
+        self.assertGoesTo(self.check_in(ana), "/finish")
+        # Not once someone is running, and planning again leaves that run alone too
+        self.boss.post("/plan-runs", {"action": "cancel", "date": self.DAY})
+        self.plan(location="Elsewhere")
+        self.assertEqual(sql("SELECT location, cancelled FROM sessions WHERE date = %s", self.DAY), [{"location": "Test Park", "cancelled": False}])
+
+    def test_past_runs_cannot_be_cancelled(self):
+        self.plan()
+        self.clock("2027-01-15", "09:00")
+        self.boss.post("/plan-runs", {"action": "cancel", "date": self.DAY})
+        self.assertEqual(self.days(), [(1, self.DAY, False)])
+
+    def test_a_venue_is_located_once(self):
+        self.plan(weeks="2")
+        self.boss.post("/close-group", {"action": "save_session", "session_number": "1", "location": "Test Park", "geofence_m": "300", "start_time": "18:00", **VENUE})
+        self.plan(date="2027-02-18", location="test park")
+        self.plan(date="2027-02-25", location="Other Park")
+        self.assertEqual([(s["lat"], s["geofence_m"]) for s in sql("SELECT lat, geofence_m FROM sessions ORDER BY date")],
+                         [(3.055, 300), (3.055, 300), (3.055, 300), (None, 200)])
+        # A located venue means a clean run needs no approval
+        ana = member(1)
+        self.clock(self.DAY, "17:30")
+        self.check_in(ana)
+        self.assertEqual(sql("SELECT status, flags FROM session_attendees"), [{"status": "pending", "flags": []}])
+
+    def test_opening_a_run_on_the_spot_still_works(self):
+        self.plan(date="2027-01-21")
+        self.assertIn('name="session_number" min="1" step="1" value="2"', self.boss.text("/close-group"))
+        self.boss.post("/close-group", {"action": "save_session", "session_number": "2", "location": "Test Park", "geofence_m": "200", **VENUE})
+        self.assertGoesTo(self.check_in(member(1)), "/finish")
+        # Planned runs are not in the history yet
+        page = Browser().text("/sessions")
+        self.assertLess(page.index("Thursday 21 January"), page.index("Past runs"))
+        self.assertIn("<dt>Sessions held</dt><dd>1</dd>", page)
+
+    def test_calendar_file(self):
+        self.plan(location="Lake; north, gate 2")
+        reply = Browser().get(f"/calendar/{self.DAY}.ics")
+        text = reply.get_data(as_text=True)
+        self.assertEqual(reply.mimetype, "text/calendar")
+        self.assertIn("DTSTART:20270114T100000Z\r\n", text)  # 6 pm in Malaysia
+        self.assertIn("LOCATION:Lake\\; north\\, gate 2\r\n", text)
+        for day in ("2027-01-15", "x"):
+            self.assertEqual(Browser().get(f"/calendar/{day}.ics").status_code, 404)
+
+    def test_the_home_button_follows_the_runner(self):
+        def button(browser):
+            return re.search(r'class="btn btn-primary" href="([^"]+)"', browser.text("/"))[1]
+        new = Browser()
+        self.assertIn("Your first run", new.text("/"))
+        new.google(sub="9", email="new@example.com")
+        self.assertEqual(button(new), "/onboarding")
+        ana = member(1)
+        self.assertEqual(button(ana), "/my-runs")
+        self.plan()
+        self.clock(self.DAY, "17:30")
+        self.assertEqual(button(ana), "/checkin")
+        self.check_in(ana)
+        self.assertIn("Finish run", ana.text("/"))
+        self.clock(self.DAY, "18:30")
+        self.assertIn("not back yet", self.boss.text("/close-group"))
+        ana.post("/finish", {"distance": "3", **VENUE})
+        self.assertIn("Today's run", ana.text("/"))
+        self.assertNotIn("not back yet", self.boss.text("/close-group"))
+
+    # Runs on the last three Thursdays. Ana ran them all, Ben missed the second.
+    def three_runs(self):
+        ana, ben = member(1), member(2)
+        self.plan(weeks="4")
+        sql("UPDATE sessions SET date = date - 21")
+        for day, runners in (("2026-12-24", (1, 2)), ("2026-12-31", (1,)), ("2027-01-07", (1, 2))):
+            for number in runners:
+                sql("INSERT INTO session_attendees (tp_id, run_date, session_id, status, distance, check_in_time) "
+                    "SELECT %s, date, id, 'verified', 5, now() FROM sessions WHERE date = %s", f"tp{number:06}", day)
+        sql("UPDATE runners SET total_km = 15, session_count = 3 WHERE tp_id = 'tp000001'")
+        sql("UPDATE runners SET total_km = 10, session_count = 2 WHERE tp_id = 'tp000002'")
+        return ana, ben
+
+    def test_monthly_leaderboard(self):
+        self.three_runs()
+        month, everything = Browser().text("/leaderboard"), Browser().text("/leaderboard?period=all")
+        self.assertIn("10 km run by the club in January", month)  # 5 each, December is left out
+        self.assertIn("25 km run by the club so far", everything)
+        sql("UPDATE session_attendees SET status = 'pending_review' WHERE run_date = '2027-01-07' AND tp_id = 'tp000002'")
+        self.assertNotIn("Member 2", Browser().text("/leaderboard"))
+        for page in (month, everything):
+            self.assertNotRegex(page.lower(), r"tp\s?0000")
+
+    def test_streak(self):
+        ana, ben = self.three_runs()
+        streak = lambda browser: int(re.search(r"<dt>Streak</dt><dd>(\d+)", browser.text("/my-runs"))[1])
+        self.assertEqual((streak(ana), streak(ben)), (3, 1))
+        # Today's run doesn't end a streak before it is verified
+        self.clock(self.DAY, "17:30")
+        self.check_in(ana)
+        self.assertEqual((streak(ana), streak(ben)), (3, 1))
+        self.clock("2027-01-15", "09:00")
+        self.assertEqual((streak(ana), streak(ben)), (0, 0))
+
+    def test_the_site_opens_before_the_update_is_applied(self):
+        sql("ALTER TABLE sessions DROP COLUMN start_time, DROP COLUMN cancelled")
+        try:
+            sql("INSERT INTO sessions (session_number, date, location) VALUES (1, %s, 'Test Park')", self.DAY)
+            for url in ("/", "/sessions", "/leaderboard", "/pace-groups"):
+                self.assertEqual(Browser().get(url).status_code, 200, url)
+            self.assertGoesTo(self.check_in(member(1)), "/finish")
+        finally:
+            sql((ROOT / "migrations" / "002_planned_runs.sql").read_text(encoding="utf-8"))
 
 
 class Strava(Case):

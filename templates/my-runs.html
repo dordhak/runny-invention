@@ -14,6 +14,7 @@
                     <div><dt>Total km</dt><dd>{{ user.total_km }}</dd></div>
                     <div><dt>Sessions</dt><dd>{{ user.session_count }}</dd></div>
                     <div><dt>This week</dt><dd>{{ week_km }}{% if user.weekly_goal_km %}<span class="figure-of"> of {{ user.weekly_goal_km }} km</span>{% else %} km{% endif %}</dd></div>
+                    <div><dt>Streak</dt><dd>{{ streak }}<span class="figure-of"> run{{ "" if streak == 1 else "s" }} in a row</span></dd></div>
                 </dl>
             </div>
         </header>

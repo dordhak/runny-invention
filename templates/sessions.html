@@ -8,7 +8,7 @@
             <div class="wrap masthead-grid">
                 <div>
                     <h1>Sessions</h1>
-                    <p class="lead">Every run the club has held, newest first.</p>
+                    <p class="lead">The next runs, and every run the club has held.</p>
                 </div>
                 {% if sessions %}
                 <dl class="figures">
@@ -20,12 +20,17 @@
         </header>
 
         <div class="wrap page-body">
-            {% if not sessions %}
+            {% if upcoming %}
+            <div class="section-head"><h2>Coming up</h2></div>
+            {% include "_upcoming.html" %}
+            {% endif %}
+            {% if not sessions and not upcoming %}
             <div class="empty-state">
                 <h2>No sessions yet</h2>
-                <p>Each run is listed here once an organiser opens it.</p>
+                <p>Runs are listed here once an organiser plans or opens one.</p>
             </div>
-            {% else %}
+            {% elif sessions %}
+            {% if upcoming %}<div class="section-head past-head"><h2>Past runs</h2></div>{% endif %}
             <div class="card session-list">
                 {% for s in sessions %}
                 {% set turnout = s.get('attendees', []) | length %}

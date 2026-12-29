@@ -1,0 +1,19 @@
+{# The next runs. Used on the home and Sessions pages, needs upcoming #}
+<ul class="card rows upcoming">
+    {% for run in upcoming %}
+    <li>
+        <div class="row-main">
+            <strong class="runner-name">{{ run.day }}{% if run.time %}, {{ run.time }}{% endif %}</strong>
+            <span class="row-meta">{{ run.location }}, {{ run.when }}</span>
+        </div>
+        {% if run.cancelled %}
+        <span class="status-badge status-badge--rejected">Cancelled</span>
+        {% else %}
+        <div class="run-links">
+            <a class="text-link" href="{{ run.map_url }}" target="_blank" rel="noopener noreferrer">Directions<span class="visually-hidden"> for {{ run.day }}, opens Google Maps</span></a>
+            {% if run.time %}<a class="text-link" href="/calendar/{{ run.date }}.ics">Add to calendar<span class="visually-hidden">, {{ run.day }}</span></a>{% endif %}
+        </div>
+        {% endif %}
+    </li>
+    {% endfor %}
+</ul>

@@ -10,13 +10,7 @@
                 <h1>Close group</h1>
                 <p class="lead">Open today's session, then verify each group when they are back.</p>
             </div>
-            <nav class="wrap" aria-label="Admin pages">
-                <ul class="admin-tabs">
-                    <li><a href="/close-group" aria-current="page">Close group</a></li>
-                    <li><a href="/assign-pacer">Assign pacer</a></li>
-                    <li><a href="/search">Search runner</a></li>
-                </ul>
-            </nav>
+            {% include "_admin_tabs.html" %}
         </header>
 
         <div class="wrap page-body">
@@ -33,16 +27,16 @@
             {% endif %}
 
             {% if day == today %}
-            <details class="card session-setup"{% if not session_open or form_values.get('lat') is none %} open{% endif %}>
+            <details class="card session-setup"{% if not today_run or today_run.cancelled or form_values.get('lat') is none %} open{% endif %}>
                 <summary>
                     <span>
-                        <strong>{% if session_open %}{{ form_values.get('location') }}{% else %}Open today's session{% endif %}</strong>
-                        <span>{% if session_open %}Session #{{ form_values.get('session_number') }}, check-in is open{% else %}Runners can't check in until you do{% endif %}</span>
+                        <strong>{% if today_run %}{{ today_run.location }}{% else %}Open today's session{% endif %}</strong>
+                        <span>{% if not today_run %}Runners can't check in until you do{% else %}Session #{{ today_run.number }}, {% if today_run.cancelled %}cancelled. Saving it brings it back{% elif session_open %}check-in is open{% else %}check-in opens at {{ today_run.opens }}{% endif %}{% endif %}</span>
                     </span>
                 </summary>
                 <form method="post" action="/close-group">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    {% if session_open and form_values.get('lat') is none %}
+                    {% if today_run and form_values.get('lat') is none %}
                     <div class="banner banner--review">No venue location is set, so every run will need approval.</div>
                     {% endif %}
                     <input type="hidden" name="action" value="save_session">
@@ -54,6 +48,11 @@
                         <div class="form-field">
                             <label for="location">Location</label>
                             <input type="text" id="location" name="location" value="{{ form_values.get('location', '') }}" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="start_time">Start time</label>
+                            <input type="time" id="start_time" name="start_time" value="{{ form_values.get('start_time') or '' }}" aria-describedby="start-hint">
+                            <p class="hint" id="start-hint">Check-in opens 1 hour before. Leave it empty to open now.</p>
                         </div>
                         <div class="form-field">
                             <label for="geofence_m">Geofence in metres</label>
@@ -75,7 +74,7 @@
                             <p class="hint" data-geo-status role="status">Stand at the venue when you use this.</p>
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary setup-save">{% if session_open %}Save session{% else %}Open check-in{% endif %}</button>
+                    <button type="submit" class="btn btn-primary setup-save">{% if today_run %}Save session{% else %}Open check-in{% endif %}</button>
                 </form>
             </details>
             {% endif %}
@@ -88,10 +87,11 @@
             <div class="pace-grid">
                 {% for pace, rows in groups.items() %}
                 {% set waiting = rows | selectattr("status", "equalto", "pending") | list | length %}
+                {% set still_out = rows | selectattr("still_out") | list | length %}
                 <section class="card pace-card pace-{{ pace | lower }}" aria-labelledby="{{ pace | lower }}-heading">
                     <header class="pace-head">
                         <h3 id="{{ pace | lower }}-heading">{{ pace }}</h3>
-                        <p>{{ rows | length }} runner{{ "" if rows | length == 1 else "s" }}, {{ waiting }} pending</p>
+                        <p>{{ rows | length }} runner{{ "" if rows | length == 1 else "s" }}{% if still_out %}, {{ still_out }} not back yet{% endif %}</p>
                     </header>
                     {% if rows %}
                     <ul class="rows">
@@ -99,7 +99,7 @@
                         <li class="close-row">
                             <div class="row-main">
                                 <strong class="runner-name">{{ r.name }}</strong>{% if r.pacer %} <span class="pacer-badge">[PACER]</span>{% endif %}
-                                <span class="row-meta">{{ r.distance }} km{% if r.minutes is not none %} in {{ r.minutes }} min{% endif %}</span>
+                                <span class="row-meta">{{ r.distance }} km{% if r.minutes is not none %} in {{ r.minutes }} min{% endif %}{% if r.still_out %}, not back yet{% endif %}</span>
                                 {% if r.reasons and r.status != "verified" %}<span class="row-meta row-meta--flag">{{ r.reasons | join(", ") }}</span>{% endif %}
                             </div>
                             <span class="status-badge status-badge--{{ r.status }}">{{ r.status | replace("_", " ") | capitalize }}</span>
@@ -125,6 +125,7 @@
                         <input type="hidden" name="date" value="{{ day }}">
                         <input type="hidden" name="pace" value="{{ pace }}">
                         <button type="submit" class="btn btn-primary">Complete group ({{ waiting }})</button>
+                        <p class="hint">Counts the km of runners who haven't tapped finish. Check that they're back first.</p>
                     </form>
                     {% endif %}
                 </section>

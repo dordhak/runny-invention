@@ -5,8 +5,9 @@ from datetime import timedelta
 from flask import Blueprint, Response, abort, flash, redirect, render_template, request, session, url_for
 
 import db
+import schedule
 from auth import current_user, login_required, next_url, profile_required
-from club import PACE_GROUPS, clean_tp_id, now
+from club import PACE_GROUPS, clean_tp_id, current_streak, now
 from services import avatar_storage, strava_service
 from strava_routes import current_connection, strava_visible
 
@@ -204,7 +205,10 @@ def my_runs():
                    if c["finish_time"] and c["check_in_time"] else None,
         "strava": c["id"] in matched,
     } for c in checkins]
-    return render_template("my-runs.html", user=user, runs=runs, week_km=week_km(checkins))
+    # Runs nobody came to are left out, so they can't end a streak
+    held = [s["date"] for s in db.load_sessions() if schedule.was_held(s) and s["attendees"]]
+    verified = {c["run_date"].isoformat() for c in checkins if c["status"] == "verified"}
+    return render_template("my-runs.html", user=user, runs=runs, week_km=week_km(checkins), streak=current_streak(held, verified))
 
 
 # Photos are public, because the leaderboard shows them. The random name says nothing about the owner.

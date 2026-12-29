@@ -2,7 +2,7 @@ import math
 import os
 ## reqest (to read from data), redirect(to send the user back to a / or sucess page after submitting )
 ## session is Flask's signed cookie (who is logged in), it is NOT a run club session
-from flask import Flask, render_template, request, redirect, session, flash, url_for
+from flask import Flask, Response, abort, render_template, request, redirect, session, flash, url_for
 from datetime import date, datetime, timedelta
 
 from flask_wtf.csrf import CSRFError, CSRFProtect
@@ -10,9 +10,10 @@ from flask_wtf.csrf import CSRFError, CSRFProtect
 import auth
 import db
 import member_profile
+import schedule
 import strava_routes
 from auth import admin_required, current_user, profile_required
-from club import PACE_GROUPS, clean_tp_id, now, required_setting, today_iso
+from club import DEFAULT_GEOFENCE_M, PACE_GROUPS, clean_tp_id, now, required_setting, today_iso
 from db import load_runner, load_sessions, save_runner, save_session
 from services import avatar_storage, strava_service
 
@@ -47,7 +48,6 @@ app.register_blueprint(strava_routes.bp)
 def shared_values():
     return {"current_user": current_user(), "strava_visible": strava_routes.strava_visible(), "strava_mock": strava_service.is_mock()}
 
-DEFAULT_GEOFENCE_M = 200
 MIN_MINUTES_PER_KM = 3
 
 # What each flag on a run means, shown to the runner and the pacer
@@ -64,17 +64,35 @@ FLAG_LABELS = {
 @app.route("/")
 def home():
     runners = load_runner()
-    club_session = find_session(load_sessions(), today_iso())
+    sessions = load_sessions()
+    club_session = find_session(sessions, today_iso())
+    session_open = schedule.checkin_open(club_session)
+    upcoming = schedule.coming_up(sessions)
     groups = todays_groups(runners)
     return render_template(
         "index.html",
         total_runners=len(runners),
         # Only the numbers go to the page, never names or TP numbers
         pace_counts={pace: len(group) for pace, group in groups.items()},
-        session_open=club_session is not None,
+        session_open=session_open,
         venue=(club_session or {}).get("location"),
+        upcoming=upcoming[:3],
+        next_run=next((run for run in upcoming if not run["cancelled"]), None),
+        step=next_step(runners, session_open),
         today_label=f"{now():%A} {now().day} {now():%B}",
     )
+
+# What the main button on the home page should do for this visitor
+def next_step(runners, session_open):
+    user = current_user()
+    if user is None:
+        return "sign_in"
+    if not user["profile_completed"]:
+        return "profile"
+    runner, day = current_run(runners)
+    if runner is not None:
+        return "finish" if can_finish(runner, day) else "done"
+    return "check_in" if session_open else "wait"
 
 # ---------------- Helpers for run validation ----------------
 
@@ -102,6 +120,10 @@ def run_status(runner, day):
     if day in runner.get("dates", []):
         return "verified"
     return None
+
+def can_finish(runner, day):
+    run = get_run(runner, day) or {}
+    return run_status(runner, day) in ("pending", "pending_review") and not run.get("finish_time")
 
 def total_km(runner):
     return runner.get("total_km", runner.get("distance", 0))
@@ -195,8 +217,10 @@ def checkin():
     user = current_user()
 
     def show_page(error=None, code=200, already_in=False):
-        session_open = find_session(load_sessions(), today) is not None
-        return render_template("checkin.html", error=error, session_open=session_open, already_in=already_in, user=user), code
+        club_session = find_session(load_sessions(), today)
+        session_open = schedule.checkin_open(club_session)
+        closed = None if session_open else schedule.closed_reason(club_session)
+        return render_template("checkin.html", error=error, session_open=session_open, closed=closed, already_in=already_in, user=user), code
 
     if request.method == "GET":
         already_in = run_status(find_runner(load_runner(), user["tp_id"]), today) is not None
@@ -213,8 +237,8 @@ def checkin():
     with db.transaction():
         sessions = load_sessions()
         club_session = find_session(sessions, today)
-        if club_session is None:
-            return show_page("Check-in isn't open yet. Ask an organiser to open today's session.", 400)
+        if not schedule.checkin_open(club_session):
+            return show_page(". ".join(schedule.closed_reason(club_session)), 400)
 
         runners = load_runner()
         # Onboarding created this runner, so it always exists
@@ -333,7 +357,7 @@ def show_finish(error=None, code=200):
         distance=run.get("distance", runner.get("distance", 0)),
         elapsed=elapsed_seconds(run, end),
         finished=bool(run.get("finish_time")),
-        can_finish=status in ("pending", "pending_review") and not run.get("finish_time"),
+        can_finish=can_finish(runner, day),
         reasons=[FLAG_LABELS.get(f, f) for f in run.get("flags", [])],
         total_km=total_km(runner),
         just_checked_in=just_checked_in,
@@ -347,10 +371,23 @@ def show_leader():
     runners = load_runner()
     if len(runners) == 0:
         print("Nobody has shown up yet!!")
-        return render_template("leaderboard.html", runners = [])
-    # Runners with 0 km have no verified run yet
-    sorted_runners = sorted([r for r in runners if total_km(r) > 0],key=total_km,reverse=True)
-    return render_template("leaderboard.html", runners = [public_runner(r) for r in sorted_runners])
+    period = "all" if request.args.get("period") == "all" else "month"
+    board = []
+    for r in runners:
+        entry = public_runner(r)
+        if period == "month":
+            entry["total_km"], entry["session"] = month_total(r, today_iso()[:7])
+        # Runners with 0 km have no verified run yet
+        if entry["total_km"] > 0:
+            board.append(entry)
+    board.sort(key=lambda entry: entry["total_km"], reverse=True)
+    return render_template("leaderboard.html", runners=board, period=period, month_name=f"{now():%B}")
+
+# Verified km and number of runs in one month, given as YYYY-MM.
+# Dates from before run validation have no distance of their own, so they only count towards all time.
+def month_total(runner, month):
+    verified = [run for day, run in (runner.get("runs") or {}).items() if day.startswith(month) and run.get("status") == "verified"]
+    return sum(run.get("distance") or 0 for run in verified), len(verified)
 
 # Everything the public may see about a runner. Never add the TP number, email, phone or emergency contact.
 def public_runner(runner):
@@ -378,7 +415,8 @@ def pace_group():
 @app.route("/sessions", methods=["GET"])
 def show_sessions():   # <-- rename this from load_sessions to show_sessions
     # Newest session first. Only the page is sorted, the file keeps its order
-    sessions = sorted(load_sessions(), key=lambda s: (s.get("date", ""), s.get("session_number", 0)), reverse=True)
+    all_sessions = load_sessions()
+    sessions = sorted([s for s in all_sessions if schedule.was_held(s)], key=lambda s: (s.get("date", ""), s.get("session_number", 0)), reverse=True)
     runners = load_runner()
     runner_names = {
         r["tp_id"].strip().lower().replace(" ", ""): r["name"]
@@ -388,9 +426,46 @@ def show_sessions():   # <-- rename this from load_sessions to show_sessions
         "sessions.html",
         sessions=sessions,
         runner_names=runner_names,
+        upcoming=schedule.coming_up([s for s in all_sessions if not schedule.was_held(s)]),
     )
 
+# The "Add to calendar" link of a planned run
+@app.route("/calendar/<day>.ics")
+def calendar_file(day):
+    club_session = find_session(load_sessions(), day)
+    text = schedule.calendar_text(club_session) if club_session else None
+    if text is None:
+        abort(404)
+    return Response(text, mimetype="text/calendar", headers={"Content-Disposition": f'attachment; filename="run-{day}.ics"'})
+
 # ---------------- Admin pages ----------------
+
+@app.route("/plan-runs", methods=["GET", "POST"])
+@admin_required
+def plan_runs():
+    error = None
+    if request.method == "POST":
+        action = request.form.get("action")
+        if action in ("cancel", "restore"):
+            message, error = schedule.set_cancelled(request.form.get("date", ""), action == "cancel")
+        else:
+            message, error = schedule.plan_runs(request.form)
+        if not error or action in ("cancel", "restore"):
+            flash(error or message, "error" if error else "message")
+            return redirect(url_for("plan_runs"))
+
+    # After a mistake in the form, show it again with what was typed
+    sessions = load_sessions()
+    return render_template(
+        "plan-runs.html",
+        error=error,
+        form_values=request.form if error else schedule.suggested_plan(sessions),
+        upcoming=schedule.coming_up(sessions),
+        venues=sorted({s["location"] for s in sessions}),
+        repeat_weeks=schedule.REPEAT_WEEKS,
+        today=today_iso(),
+    ), 400 if error else 200
+
 
 @app.route("/assign-pacer", methods=["GET", "POST"])
 @admin_required
@@ -454,6 +529,10 @@ def save_todays_session(form):
         return "Session number must be greater than 0!!!"
     if not 20 <= geofence_m <= 5000:
         return "Geofence must be between 20 and 5000 metres!!!"
+    try:
+        start_time = schedule.read_time(form.get("start_time", ""))
+    except ValueError:
+        return "Start time is not valid!!!"
     venue = parse_location(form)
     if venue is None and (form.get("lat", "").strip() or form.get("lng", "").strip()):
         return "Latitude and longitude are not valid. Fill in both, or leave both empty."
@@ -470,7 +549,10 @@ def save_todays_session(form):
         club_session["location"] = location_name
         club_session["lat"], club_session["lng"] = venue or (None, None)
         club_session["geofence_m"] = geofence_m
+        club_session["start_time"] = start_time
+        club_session["cancelled"] = False
         save_session(club_session)
+        schedule.share_venue(sessions, club_session)
     return None
 
 
@@ -524,7 +606,11 @@ def close_group():
     if request.method == "POST":
         if request.form.get("action") == "save_session":
             error = save_todays_session(request.form)
-            message = None if error else "Today's session is saved. Check-in is open."
+            message = None
+            if not error:
+                club_session = find_session(load_sessions(), today)
+                opened = "is open" if schedule.checkin_open(club_session) else f"opens at {schedule.describe(club_session)['opens']}"
+                message = f"Today's session is saved. Check-in {opened}."
         else:
             message, error = close_runs(request.form, day)
         flash(error or message, "error" if error else "message")
@@ -552,6 +638,7 @@ def close_group():
             "status": status,
             "distance": run.get("distance", runner.get("distance", 0)),
             "minutes": None if seconds is None else seconds // 60,
+            "still_out": can_finish(runner, day),
             "reasons": [FLAG_LABELS.get(f, f) for f in run.get("flags", [])],
         })
 
@@ -559,16 +646,19 @@ def close_group():
     club_session = find_session(sessions, today)
     form_values = club_session
     if form_values is None:
-        last = sessions[-1] if sessions else {}
+        past = [s for s in sessions if s["date"] < today]
+        last = (past or sessions or [{}])[-1]
         numbers = [s.get("session_number", 0) for s in sessions]
-        form_values = {**last, "session_number": max(numbers, default=0) + 1}
+        # No start time, so saving the form opens check-in straight away
+        form_values = {**last, "session_number": max(numbers, default=0) + 1, "start_time": None}
     return render_template(
         "close-group.html",
         day=day,
         today=today,
         groups=groups,
         open_dates=sorted(open_dates),
-        session_open=club_session is not None,
+        session_open=schedule.checkin_open(club_session),
+        today_run=schedule.describe(club_session) if club_session else None,
         form_values=form_values,
         default_geofence=DEFAULT_GEOFENCE_M,
     )

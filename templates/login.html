@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body_class %}page-login{% endblock %}
+{% block content %}
+    <main id="main" class="split">
+        <header class="stage split-side">
+            <div>
+                <h1>Sign in</h1>
+                <p class="lead">One account for check-in, your runs and your km.</p>
+            </div>
+        </header>
+        <div class="split-main">
+            {% include "_google_button.html" %}
+            <p class="form-foot">Google shares your name, email address and photo with the club. Your email is never shown to other runners.</p>
+            <p class="form-foot">New here? Signing in creates your account, then asks for your TP number.</p>
+        </div>
+    </main>
+{% endblock %}

@@ -1,0 +1,6 @@
+{# One-time messages from flash(). Strava's have their own prefix, because they show inside the Strava card. #}
+{% macro flashes(prefix="") %}
+{% for category, text in get_flashed_messages(true, [prefix ~ "error", prefix ~ "message"]) %}
+<div class="banner banner--{{ category | replace(prefix, "") if prefix else category }}" role="{% if category.endswith("error") %}alert{% else %}status{% endif %}">{{ text }}</div>
+{% endfor %}
+{% endmacro %}

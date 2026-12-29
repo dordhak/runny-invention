@@ -1,0 +1,6 @@
+{# A round photo. The initials sit underneath, so they show if there is no photo or it can't load. #}
+{% macro avatar(name, person, size="") %}
+{%- set words = name.split() -%}
+{%- set photo = "/avatars/" ~ person.custom_avatar_path if person.custom_avatar_path else person.avatar_url -%}
+<span class="avatar{% if size %} avatar--{{ size }}{% endif %}" aria-hidden="true">{{ words[0][0] | upper }}{% if words | length > 1 %}{{ words[-1][0] | upper }}{% endif %}{% if photo %}<img src="{{ photo }}" alt="" width="96" height="96" referrerpolicy="no-referrer">{% endif %}</span>
+{%- endmacro %}

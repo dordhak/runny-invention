@@ -1,0 +1,89 @@
+{# The form fields shared by onboarding and the profile page. Needs user, values and errors. #}
+{% macro describe(name, hint) %}{% if hint or errors[name] %} aria-describedby="{% if errors[name] %}{{ name }}-error{% endif %}{% if hint and errors[name] %} {% endif %}{% if hint %}{{ name }}-hint{% endif %}"{% endif %}{% if errors[name] %} aria-invalid="true"{% endif %}{% endmacro %}
+{% macro notes(name, hint) %}
+{% if errors[name] %}<p class="field-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
+{% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
+{% endmacro %}
+{% macro text_field(name, label, hint="", type="text", optional=true, extra="") %}
+<div class="form-field">
+    <label for="{{ name }}">{{ label }}{% if optional %} <span class="optional">Optional</span>{% endif %}</label>
+    <input type="{{ type }}" id="{{ name }}" name="{{ name }}" value="{{ values[name] if values[name] is not none else '' }}"{% if not optional %} required{% endif %}{{ describe(name, hint) }} {{ extra | safe }}>
+    {{ notes(name, hint) }}
+</div>
+{% endmacro %}
+
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+{% if errors %}
+<div class="banner banner--error" role="alert">
+    Nothing was saved yet. Please check:
+    <ul class="error-links">
+        {% set labels = {"tp_id": "TP number", "display_name": "Display name", "default_pace_group": "Pace group", "preferred_distance_km": "Usual distance", "weekly_goal_km": "Weekly goal", "avatar": "Photo", "phone": "Your phone number", "emergency_contact_name": "Emergency contact's name", "emergency_contact_phone": "Emergency contact's phone"} %}
+        {% for name in errors %}<li><a href="#{{ name }}">{{ labels[name] }}</a></li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<section class="form-part" aria-labelledby="public-title">
+    <h2 id="public-title">What other runners see</h2>
+    {{ text_field("display_name", "Display name", "Shown on the leaderboard and pace groups.", optional=false, extra='maxlength="60" autocomplete="name"') }}
+
+    <div class="form-field">
+        <label for="avatar">Photo <span class="optional">Optional</span></label>
+        <div class="photo-row">
+            {{ avatar(user.display_name, user, "large") }}
+            <input type="file" id="avatar" name="avatar" accept="image/jpeg,image/png,image/webp"{{ describe("avatar", true) }}>
+        </div>
+        {{ notes("avatar", "JPG, PNG or WebP, up to 4 MB. Without one, your Google photo is used.") }}
+        {% if user.custom_avatar_path %}
+        <label class="check"><input type="checkbox" name="remove_avatar" value="1"> Remove my uploaded photo</label>
+        {% endif %}
+    </div>
+
+    <fieldset class="form-field" id="default_pace_group" tabindex="-1"{{ describe("default_pace_group", true) }}>
+        <legend>Usual pace group</legend>
+        <div class="options options--pace">
+            {% for pace in ("Fast", "Medium", "Slow") %}
+            <label class="option pace-{{ pace | lower }}">
+                <input type="radio" name="default_pace_group" value="{{ pace }}" required{% if values.default_pace_group == pace %} checked{% endif %}>
+                <span><i class="mark" aria-hidden="true"></i>{{ pace }}</span>
+            </label>
+            {% endfor %}
+        </div>
+        {{ notes("default_pace_group", "Per km: Fast is 5:00 to 5:30, Medium 6:00 to 6:30, Slow 7:00 to 8:00.") }}
+    </fieldset>
+</section>
+
+<section class="form-part" aria-labelledby="goals-title">
+    <h2 id="goals-title">Your running</h2>
+    <fieldset class="form-field" id="preferred_distance_km" tabindex="-1"{{ describe("preferred_distance_km", true) }}>
+        <legend>Usual distance in km</legend>
+        <div class="options options--any-km">
+            {% for km in ("", "1", "2", "3", "4", "5") %}
+            <label class="option">
+                <input type="radio" name="preferred_distance_km" value="{{ km }}"{% if (values.preferred_distance_km or "") | string == km %} checked{% endif %}>
+                <span>{{ km or "Any" }}{% if km %}<span class="visually-hidden"> km</span>{% endif %}</span>
+            </label>
+            {% endfor %}
+        </div>
+        {{ notes("preferred_distance_km", "Check-in starts on this. You can change it on the day.") }}
+    </fieldset>
+    {{ text_field("weekly_goal_km", "Weekly goal in km", "", type="number", extra='min="1" max="200" step="1" inputmode="numeric"') }}
+</section>
+
+<section class="form-part" aria-labelledby="private-title">
+    <h2 id="private-title">Private details</h2>
+    <p class="part-note">Only you and the club's admins can see these.</p>
+    {% if user.has_checked_in %}
+    <div class="form-field">
+        <span class="field-label">TP number</span>
+        <p class="fixed-value">{{ values.tp_id }}</p>
+        <p class="hint">Locked after your first check-in. Ask an admin if it's wrong.</p>
+    </div>
+    {% else %}
+    {{ text_field("tp_id", "TP number", "TP and 6 digits, for example TP123456. You can't change it after your first check-in.", optional=false, extra='autocapitalize="characters" autocomplete="off" spellcheck="false"') }}
+    {% endif %}
+    {{ text_field("phone", "Your phone number", "", type="tel", extra='autocomplete="tel"') }}
+    {{ text_field("emergency_contact_name", "Emergency contact's name", "Who we should call if you get hurt on a run. Ask them first.", extra='autocomplete="off" maxlength="60"') }}
+    {{ text_field("emergency_contact_phone", "Emergency contact's phone", "", type="tel", extra='autocomplete="off"') }}
+</section>

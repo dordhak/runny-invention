@@ -1,45 +1,13 @@
+{% extends "base.html" %}
 {% from "_dates.html" import nice_date %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0e1013">
-    <title>Search runner | Pacemaker Run Club</title>
-    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-    <link rel="preload" href="{{ url_for('static', filename='fonts/bricolage-grotesque-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body class="page-admin-search">
-    <a class="skip-link" href="#main">Skip to main content</a>
-    <header class="site-header">
-        <a class="brand" href="/">Pacemaker</a>
-        <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
-        <nav class="site-nav" id="site-nav" aria-label="Main navigation" popover>
-            <ul class="nav-list">
-                <li><a href="/">Home</a></li>
-                <li><a href="/checkin">Check in</a></li>
-                <li><a href="/finish">Finish</a></li>
-                <li><a href="/leaderboard">Leaderboard</a></li>
-                <li><a href="/pace-groups">Pace groups</a></li>
-                <li><a href="/sessions">Sessions</a></li>
-            </ul>
-            <button class="admin-button is-current" type="button" popovertarget="admin-nav">Admin</button>
-            <ul class="nav-list admin-nav" id="admin-nav" aria-label="Admin pages" popover>
-                <li><a href="/close-group">Close group</a></li>
-                <li><a href="/assign-pacer">Assign pacer</a></li>
-                <li><a href="/search" aria-current="page">Search runner</a></li>
-            </ul>
-        </nav>
-    </header>
+{% block title %}Search runner{% endblock %}
+{% block body_class %}page-admin-search{% endblock %}
+{% block content %}
     <main id="main">
         <header class="stage masthead masthead--admin">
             <div class="wrap masthead-grid">
                 <h1>Search runner</h1>
                 <p class="lead">Search by runner name or TP number.</p>
-                <form method="post" action="/admin/logout">
-                    <button type="submit" class="btn btn-small btn-secondary">Lock admin</button>
-                </form>
             </div>
             <nav class="wrap" aria-label="Admin pages">
                 <ul class="admin-tabs">
@@ -54,6 +22,7 @@
             {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
 
             <form class="search-form" method="post" action="/search">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <label for="query">Name or TP number</label>
                 <input type="text" id="query" name="query" value="{{ query }}" required spellcheck="false">
                 <button type="submit" class="btn btn-primary">Search</button>
@@ -66,12 +35,16 @@
                 <li class="card runner-detail">
                     <h3>{{ runner.name }}{% if runner.get('pacer', false) %} <span class="pacer-badge">[PACER]</span>{% endif %}</h3>
                     <dl>
-                        <div><dt>TP number</dt><dd>{{ runner.tp_id }}</dd></div>
+                        <div><dt>TP number</dt><dd>{{ runner.tp_id | upper }}</dd></div>
                         <div><dt>Pace group</dt><dd>{{ runner.pace_choice }}</dd></div>
                         <div><dt>Pacer</dt><dd>{% if runner.get('pacer', false) %}Yes{% else %}No{% endif %}</dd></div>
                         <div><dt>Total km</dt><dd>{{ runner.total_km | default(runner.distance | default(0)) }}</dd></div>
                         <div><dt>Latest run</dt><dd>{{ runner.distance | default(0) }} km</dd></div>
                         <div><dt>Sessions</dt><dd>{{ runner.session | default(0) }}</dd></div>
+                        {% set contact = private.get(runner.tp_id) %}
+                        <div><dt>Phone</dt><dd>{{ contact.phone if contact and contact.phone else "Not given" }}</dd></div>
+                        <div class="wide"><dt>Emergency contact</dt><dd>{% if contact and contact.emergency_contact_phone %}{{ contact.emergency_contact_name }}, {{ contact.emergency_contact_phone }}{% else %}Not given{% endif %}</dd></div>
+                        <div class="wide"><dt>Google account</dt><dd>{{ contact.email if contact else "Not linked" }}</dd></div>
                         <div class="wide"><dt>Check-in dates</dt><dd>{% for d in runner.dates | default([]) %}{{ nice_date(d) }}{% if not loop.last %}, {% endif %}{% else %}None{% endfor %}</dd></div>
                     </dl>
                 </li>
@@ -80,5 +53,4 @@
             {% endif %}
         </div>
     </main>
-</body>
-</html>
+{% endblock %}

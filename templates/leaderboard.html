@@ -1,39 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0e1013">
-    <title>Leaderboard | Pacemaker Run Club</title>
-    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-    <link rel="preload" href="{{ url_for('static', filename='fonts/bricolage-grotesque-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body class="page-leaderboard">
-    <a class="skip-link" href="#main">Skip to main content</a>
-    <header class="site-header">
-        <a class="brand" href="/">Pacemaker</a>
-        <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
-        <nav class="site-nav" id="site-nav" aria-label="Main navigation" popover>
-            <ul class="nav-list">
-                <li><a href="/">Home</a></li>
-                <li><a href="/checkin">Check in</a></li>
-                <li><a href="/finish">Finish</a></li>
-                <li><a href="/leaderboard" aria-current="page">Leaderboard</a></li>
-                <li><a href="/pace-groups">Pace groups</a></li>
-                <li><a href="/sessions">Sessions</a></li>
-            </ul>
-            <button class="admin-button" type="button" popovertarget="admin-nav">Admin</button>
-            <ul class="nav-list admin-nav" id="admin-nav" aria-label="Admin pages" popover>
-                <li><a href="/close-group">Close group</a></li>
-                <li><a href="/assign-pacer">Assign pacer</a></li>
-                <li><a href="/search">Search runner</a></li>
-            </ul>
-        </nav>
-    </header>
+{% extends "base.html" %}
+{% from "_avatar.html" import avatar %}
+{% block title %}Leaderboard{% endblock %}
+{% block body_class %}page-leaderboard{% endblock %}
+{% block content %}
     <main id="main">
         {% set club = namespace(km=0) %}
-        {% for r in runners %}{% set club.km = club.km + (r.total_km | default(r.distance | default(0))) %}{% endfor %}
+        {% for r in runners %}{% set club.km = club.km + (r.total_km) %}{% endfor %}
         <header class="stage masthead{% if runners %} masthead--podium{% endif %}">
             <div class="wrap masthead-grid">
                 <div>
@@ -45,8 +17,9 @@
                     {% for r in runners[:3] %}
                     <li class="podium-step podium-step--{{ loop.index }}">
                         <span class="visually-hidden">Rank {{ loop.index }}:</span>
+                        {{ avatar(r.name, r, "podium") }}
                         <strong class="podium-name">{{ r.name }}</strong>
-                        <span class="podium-km">{{ r.total_km | default(r.distance | default(0)) }} km</span>
+                        <span class="podium-km">{{ r.total_km }} km</span>
                         <span class="podium-block" aria-hidden="true">{{ loop.index }}</span>
                     </li>
                     {% endfor %}
@@ -57,7 +30,7 @@
 
         <div class="wrap page-body">
             {% if runners %}
-            {% set top_km = runners[0].total_km | default(runners[0].distance | default(0)) %}
+            {% set top_km = runners[0].total_km %}
             <div class="card table-card">
                 <table>
                     <caption class="visually-hidden">Runners ranked by total kilometres run</caption>
@@ -71,15 +44,18 @@
                     </thead>
                     <tbody>
                         {% for r in runners %}
-                        {% set km = r.total_km | default(r.distance | default(0)) %}
+                        {% set km = r.total_km %}
                         <tr{% if loop.index <= 3 %} class="rank-{{ loop.index }}"{% endif %}>
                             <td>{% if loop.index <= 3 %}<i class="mark" aria-hidden="true"></i>{% endif %}{{ loop.index }}{% if loop.index <= 3 %}<span class="visually-hidden">, {{ ("gold", "silver", "bronze")[loop.index0] }}</span>{% endif %}</td>
                             <td>
-                                {{ r.name }}
+                                <span class="board-name">
+                                    {{ avatar(r.name, r) }}
+                                    <span>{{ r.name }}{% if r.pacer %} <span class="pacer-badge">[PACER]</span>{% endif %}<span class="row-meta">{{ r.pace }}<span class="board-sessions">, {{ r.session }} session{{ "" if r.session == 1 else "s" }}</span></span></span>
+                                </span>
                                 <span class="km-bar" aria-hidden="true"><i style="width: {{ (km / (top_km or 1) * 100) | round(1) }}%"></i></span>
                             </td>
                             <td>{{ km }}</td>
-                            <td>{{ r.session | default(0) }}</td>
+                            <td>{{ r.session }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -94,5 +70,4 @@
             {% endif %}
         </div>
     </main>
-</body>
-</html>
+{% endblock %}

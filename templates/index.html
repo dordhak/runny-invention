@@ -1,36 +1,7 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0e1013">
-    <title>Home | Pacemaker Run Club</title>
-    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-    <link rel="preload" href="{{ url_for('static', filename='fonts/bricolage-grotesque-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body class="page-home">
-    <a class="skip-link" href="#main">Skip to main content</a>
-    <header class="site-header">
-        <a class="brand" href="/">Pacemaker</a>
-        <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
-        <nav class="site-nav" id="site-nav" aria-label="Main navigation" popover>
-            <ul class="nav-list">
-                <li><a href="/" aria-current="page">Home</a></li>
-                <li><a href="/checkin">Check in</a></li>
-                <li><a href="/finish">Finish</a></li>
-                <li><a href="/leaderboard">Leaderboard</a></li>
-                <li><a href="/pace-groups">Pace groups</a></li>
-                <li><a href="/sessions">Sessions</a></li>
-            </ul>
-            <button class="admin-button" type="button" popovertarget="admin-nav">Admin</button>
-            <ul class="nav-list admin-nav" id="admin-nav" aria-label="Admin pages" popover>
-                <li><a href="/close-group">Close group</a></li>
-                <li><a href="/assign-pacer">Assign pacer</a></li>
-                <li><a href="/search">Search runner</a></li>
-            </ul>
-        </nav>
-    </header>
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block body_class %}page-home{% endblock %}
+{% block content %}
     <main id="main">
         <section class="stage home-stage" aria-labelledby="home-title">
             {# The track is drawn in CSS: each <i> is one lane, curving up on the right #}
@@ -41,14 +12,19 @@
                     <span class="state-dot{% if session_open %} state-dot--open{% endif %}" aria-hidden="true"></span>
                     <span>
                         <strong>{{ today_label }}</strong>
-                        <span>{% if session_open %}Check-in is open{% if venue %} at {{ venue }}{% endif %}{% else %}Check-in opens when a pacer starts the session{% endif %}</span>
+                        <span>{% if session_open %}Check-in is open{% if venue %} at {{ venue }}{% endif %}{% else %}Check-in opens when an organiser starts the session{% endif %}</span>
                     </span>
                 </p>
                 <h1 id="home-title">Check in, run,<br> get your km counted</h1>
                 <p class="lead">Pick Fast, Medium or Slow and run 1&nbsp;to&nbsp;5&nbsp;km with the group. Your distance is added once the run is verified.</p>
-                <div class="actions">
+                <div class="actions{% if not current_user %} actions--stack{% endif %}">
+                    {% if current_user %}
                     <a class="btn btn-primary" href="/checkin">Check in</a>
                     <a class="btn btn-secondary" href="/finish">Finish run</a>
+                    {% else %}
+                    {% include "_google_button.html" %}
+                    <a class="btn btn-secondary" href="/leaderboard">See the leaderboard</a>
+                    {% endif %}
                 </div>
             </div>
 
@@ -74,6 +50,7 @@
                 <li><a href="/pace-groups"><strong>Pace groups</strong><span>Who is running today</span></a></li>
                 <li><a href="/sessions"><strong>Sessions</strong><span>Venues and attendance</span></a></li>
             </ul>
+            {% if current_user and current_user.role == "admin" %}
             <div class="admin-links">
                 <h2>Admin tools</h2>
                 <ul>
@@ -82,7 +59,7 @@
                     <li><a href="/search">Search runner</a></li>
                 </ul>
             </div>
+            {% endif %}
         </section>
     </main>
-</body>
-</html>
+{% endblock %}

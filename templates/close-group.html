@@ -1,46 +1,14 @@
+{% extends "base.html" %}
 {% from "_dates.html" import nice_date %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0e1013">
-    <title>Close group | Pacemaker Run Club</title>
-    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-    <link rel="preload" href="{{ url_for('static', filename='fonts/bricolage-grotesque-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script src="{{ url_for('static', filename='geo.js') }}" defer></script>
-</head>
-<body class="page-close-group">
-    <a class="skip-link" href="#main">Skip to main content</a>
-    <header class="site-header">
-        <a class="brand" href="/">Pacemaker</a>
-        <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
-        <nav class="site-nav" id="site-nav" aria-label="Main navigation" popover>
-            <ul class="nav-list">
-                <li><a href="/">Home</a></li>
-                <li><a href="/checkin">Check in</a></li>
-                <li><a href="/finish">Finish</a></li>
-                <li><a href="/leaderboard">Leaderboard</a></li>
-                <li><a href="/pace-groups">Pace groups</a></li>
-                <li><a href="/sessions">Sessions</a></li>
-            </ul>
-            <button class="admin-button is-current" type="button" popovertarget="admin-nav">Admin</button>
-            <ul class="nav-list admin-nav" id="admin-nav" aria-label="Admin pages" popover>
-                <li><a href="/close-group" aria-current="page">Close group</a></li>
-                <li><a href="/assign-pacer">Assign pacer</a></li>
-                <li><a href="/search">Search runner</a></li>
-            </ul>
-        </nav>
-    </header>
+{% block title %}Close group{% endblock %}
+{% block body_class %}page-close-group{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='geo.js') }}" defer></script>{% endblock %}
+{% block content %}
     <main id="main">
         <header class="stage masthead masthead--admin">
             <div class="wrap masthead-grid">
                 <h1>Close group</h1>
                 <p class="lead">Open today's session, then verify each group when they are back.</p>
-                <form method="post" action="/admin/logout">
-                    <button type="submit" class="btn btn-small btn-secondary">Lock admin</button>
-                </form>
             </div>
             <nav class="wrap" aria-label="Admin pages">
                 <ul class="admin-tabs">
@@ -52,9 +20,6 @@
         </header>
 
         <div class="wrap page-body">
-            {% for category, text in get_flashed_messages(with_categories=true) %}
-            <div class="banner banner--{{ category }}" role="{% if category == 'error' %}alert{% else %}status{% endif %}">{{ text }}</div>
-            {% endfor %}
 
             {% if open_dates %}
             <div class="banner banner--review banner--dates">
@@ -76,6 +41,7 @@
                     </span>
                 </summary>
                 <form method="post" action="/close-group">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     {% if session_open and form_values.get('lat') is none %}
                     <div class="banner banner--review">No venue location is set, so every run will need approval.</div>
                     {% endif %}
@@ -139,6 +105,7 @@
                             <span class="status-badge status-badge--{{ r.status }}">{{ r.status | replace("_", " ") | capitalize }}</span>
                             {% if r.status != "verified" %}
                             <form class="close-actions" method="post" action="/close-group">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="date" value="{{ day }}">
                                 <input type="hidden" name="tp_id" value="{{ r.tp_id }}">
                                 {% if r.status != "pending" %}<button type="submit" class="btn btn-small btn-primary" name="action" value="approve" aria-label="Approve {{ r.name }}">Approve</button>{% endif %}
@@ -153,6 +120,7 @@
                     {% endif %}
                     {% if waiting %}
                     <form class="complete-form" method="post" action="/close-group">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="action" value="complete_group">
                         <input type="hidden" name="date" value="{{ day }}">
                         <input type="hidden" name="pace" value="{{ pace }}">
@@ -164,5 +132,4 @@
             </div>
         </div>
     </main>
-</body>
-</html>
+{% endblock %}

@@ -1,44 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0e1013">
-    <title>Assign pacer | Pacemaker Run Club</title>
-    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-    <link rel="preload" href="{{ url_for('static', filename='fonts/bricolage-grotesque-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body class="page-admin-pacer">
-    <a class="skip-link" href="#main">Skip to main content</a>
-    <header class="site-header">
-        <a class="brand" href="/">Pacemaker</a>
-        <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
-        <nav class="site-nav" id="site-nav" aria-label="Main navigation" popover>
-            <ul class="nav-list">
-                <li><a href="/">Home</a></li>
-                <li><a href="/checkin">Check in</a></li>
-                <li><a href="/finish">Finish</a></li>
-                <li><a href="/leaderboard">Leaderboard</a></li>
-                <li><a href="/pace-groups">Pace groups</a></li>
-                <li><a href="/sessions">Sessions</a></li>
-            </ul>
-            <button class="admin-button is-current" type="button" popovertarget="admin-nav">Admin</button>
-            <ul class="nav-list admin-nav" id="admin-nav" aria-label="Admin pages" popover>
-                <li><a href="/close-group">Close group</a></li>
-                <li><a href="/assign-pacer" aria-current="page">Assign pacer</a></li>
-                <li><a href="/search">Search runner</a></li>
-            </ul>
-        </nav>
-    </header>
+{% extends "base.html" %}
+{% block title %}Assign pacer{% endblock %}
+{% block body_class %}page-admin-pacer{% endblock %}
+{% block content %}
     <main id="main">
         <header class="stage masthead masthead--admin">
             <div class="wrap masthead-grid">
                 <h1>Assign pacer</h1>
                 <p class="lead">Pacers lead a group and wear the badge on the pace groups page.</p>
-                <form method="post" action="/admin/logout">
-                    <button type="submit" class="btn btn-small btn-secondary">Lock admin</button>
-                </form>
             </div>
             <nav class="wrap" aria-label="Admin pages">
                 <ul class="admin-tabs">
@@ -69,6 +37,7 @@
                             <span class="row-meta">{{ runner.pace_choice }} pace, {{ runner.total_km | default(runner.distance | default(0)) }} km</span>
                         </div>
                         <form method="post" action="/assign-pacer">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="tp_id" value="{{ runner.tp_id }}">
                             {% if runner.get('pacer', false) %}
                             <button type="submit" class="btn btn-small btn-secondary" aria-label="Remove {{ runner.name }} as a pacer">Remove</button>
@@ -87,10 +56,9 @@
             {% else %}
             <div class="empty-state">
                 <h2>No runners yet</h2>
-                <p>Runners are registered the first time they check in.</p>
+                <p>Runners appear here once they sign in and finish their profile.</p>
             </div>
             {% endif %}
         </div>
     </main>
-</body>
-</html>
+{% endblock %}

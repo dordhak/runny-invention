@@ -1,37 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0e1013">
-    <title>Check in | Pacemaker Run Club</title>
-    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-    <link rel="preload" href="{{ url_for('static', filename='fonts/bricolage-grotesque-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script src="{{ url_for('static', filename='geo.js') }}" defer></script>
-</head>
-<body class="page-checkin">
-    <a class="skip-link" href="#main">Skip to main content</a>
-    <header class="site-header">
-        <a class="brand" href="/">Pacemaker</a>
-        <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
-        <nav class="site-nav" id="site-nav" aria-label="Main navigation" popover>
-            <ul class="nav-list">
-                <li><a href="/">Home</a></li>
-                <li><a href="/checkin" aria-current="page">Check in</a></li>
-                <li><a href="/finish">Finish</a></li>
-                <li><a href="/leaderboard">Leaderboard</a></li>
-                <li><a href="/pace-groups">Pace groups</a></li>
-                <li><a href="/sessions">Sessions</a></li>
-            </ul>
-            <button class="admin-button" type="button" popovertarget="admin-nav">Admin</button>
-            <ul class="nav-list admin-nav" id="admin-nav" aria-label="Admin pages" popover>
-                <li><a href="/close-group">Close group</a></li>
-                <li><a href="/assign-pacer">Assign pacer</a></li>
-                <li><a href="/search">Search runner</a></li>
-            </ul>
-        </nav>
-    </header>
+{% extends "base.html" %}
+{% from "_avatar.html" import avatar %}
+{% block title %}Check in{% endblock %}
+{% block body_class %}page-checkin{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='geo.js') }}" defer></script>{% endblock %}
+{% block content %}
     <main id="main" class="split">
         <header class="stage split-side">
             <div>
@@ -45,28 +17,27 @@
             <div class="track" aria-hidden="true"><i></i><i></i><i></i></div>
             <div class="checkin-card">
                 {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
-                {% if already_in %}<p class="page-action"><a class="btn btn-primary" href="/finish">Go to finish page</a></p>{% endif %}
-                {% if not session_open %}
+                {% if already_in %}
+                <div class="empty-state">
+                    <h2>You're checked in today</h2>
+                    <p>Tap finish at the venue when your run is done.</p>
+                    <a class="btn btn-primary" href="/finish">Go to finish page</a>
+                </div>
+                {% elif not session_open %}
                 <div class="empty-state">
                     <h2>Check-in isn't open yet</h2>
-                    <p>A pacer needs to open today's session first.</p>
+                    <p>An organiser needs to open today's session first.</p>
                     <a class="btn btn-secondary" href="/sessions">See past sessions</a>
                 </div>
                 {% else %}
-                {# request.form puts back what was typed when the server returns an error #}
+                {# Starts on the choices saved in the profile. After an error, request.form puts back what was chosen. #}
                 <form class="form" method="post" action="/checkin" data-geo>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="lat">
                     <input type="hidden" name="lng">
-                    <div class="form-field">
-                        <label for="tp_id">TP number</label>
-                        <input type="text" id="tp_id" name="tp_id" value="{{ request.form.get('tp_id', '') }}" required autocapitalize="none" spellcheck="false" aria-describedby="tp_id-hint">
-                        <p class="hint" id="tp_id-hint">Your student number, starting with tp.</p>
-                    </div>
-
-                    <div class="form-field">
-                        <label for="name">Full name</label>
-                        <input type="text" id="name" name="name" value="{{ request.form.get('name', '') }}" autocomplete="name" aria-describedby="name-hint">
-                        <p class="hint" id="name-hint">New runners must enter a name. Returning runners can leave this blank.</p>
+                    <div class="who">
+                        {{ avatar(user.display_name, user) }}
+                        <p>Checking in as <strong>{{ user.display_name }}</strong></p>
                     </div>
 
                     <fieldset class="form-field">
@@ -74,7 +45,7 @@
                         <div class="options options--pace">
                             {% for pace in ("Fast", "Medium", "Slow") %}
                             <label class="option pace-{{ pace | lower }}">
-                                <input type="radio" name="pace_choice" value="{{ pace }}" required{% if request.form.get("pace_choice") == pace %} checked{% endif %}>
+                                <input type="radio" name="pace_choice" value="{{ pace }}" required{% if request.form.get("pace_choice", user.default_pace_group) == pace %} checked{% endif %}>
                                 <span><i class="mark" aria-hidden="true"></i>{{ pace }}</span>
                             </label>
                             {% endfor %}
@@ -86,7 +57,7 @@
                         <div class="options options--km">
                             {% for km in range(1, 6) %}
                             <label class="option">
-                                <input type="radio" name="distance" value="{{ km }}" required{% if request.form.get("distance") == km | string %} checked{% endif %}>
+                                <input type="radio" name="distance" value="{{ km }}" required{% if request.form.get("distance", user.preferred_distance_km | string) == km | string %} checked{% endif %}>
                                 <span>{{ km }}<span class="visually-hidden"> km</span></span>
                             </label>
                             {% endfor %}
@@ -100,18 +71,17 @@
             </div>
         </div>
 
-        {% if session_open %}
+        {% if session_open and not already_in %}
         <dl class="stage split-notes">
             <div>
-                <dt>One TP number, every session</dt>
-                <dd>Use the same one each time so your distance and progress stay in sync.</dd>
+                <dt>Your usual choices</dt>
+                <dd>Pace and distance start on what's in your <a href="/profile">profile</a>. Changing them here is only for today.</dd>
             </div>
             <div>
                 <dt>Why we ask for your location</dt>
-                <dd>We only save how far you are from the venue. If you block it, you can still check in and a pacer will review your run.</dd>
+                <dd>We only save how far you are from the venue. If you block it, you can still check in and an organiser will review your run.</dd>
             </div>
         </dl>
         {% endif %}
     </main>
-</body>
-</html>
+{% endblock %}

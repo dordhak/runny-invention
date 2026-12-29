@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_avatar.html" import avatar %}
+{% block title %}Set up your profile{% endblock %}
+{% block body_class %}page-onboarding{% endblock %}
+{% block content %}
+    <main id="main" class="split">
+        <header class="stage split-side">
+            <div>
+                <h1>Set up your profile</h1>
+                <p class="lead">You only do this once. Your name, TP number and pace group are needed before you can check in.</p>
+            </div>
+        </header>
+        <div class="split-main">
+            <form class="form" method="post" action="/onboarding" enctype="multipart/form-data" novalidate>
+                {% include "_profile_fields.html" %}
+                <button type="submit" class="btn btn-primary btn-large">Save and continue</button>
+            </form>
+        </div>
+    </main>
+{% endblock %}

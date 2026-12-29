@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_avatar.html" import avatar %}
+{% from "_dates.html" import nice_date %}
+{% block title %}Your profile{% endblock %}
+{% block body_class %}page-profile{% endblock %}
+{% block content %}
+    <main id="main">
+        <header class="stage masthead">
+            <div class="wrap masthead-grid">
+                <div class="profile-head">
+                    {{ avatar(user.display_name, user, "large") }}
+                    <div>
+                        <h1>{{ user.display_name }}</h1>
+                        <p class="lead">{% if user.pacer %}<span class="pacer-badge">[PACER]</span> {% endif %}{{ user.email }}</p>
+                    </div>
+                </div>
+                <dl class="figures">
+                    <div><dt>Total km</dt><dd>{{ user.total_km }}</dd></div>
+                    <div><dt>Sessions</dt><dd>{{ user.session_count }}</dd></div>
+                    <div><dt>This week</dt><dd>{{ week_km }}{% if user.weekly_goal_km %}<span class="figure-of"> of {{ user.weekly_goal_km }} km</span>{% else %} km{% endif %}</dd></div>
+                </dl>
+            </div>
+        </header>
+
+        <div class="wrap page-body">
+            <div class="profile-grid">
+                <form class="form" method="post" action="/profile" enctype="multipart/form-data" novalidate>
+                    {% include "_profile_fields.html" %}
+                    <button type="submit" class="btn btn-primary btn-large">Save profile</button>
+                </form>
+
+                <div class="profile-side">
+                    <a class="card side-link" href="/my-runs"><strong>My runs</strong><span>Every check-in and its status</span></a>
+                    {% if strava_visible %}{% include "_strava.html" %}{% endif %}
+                </div>
+            </div>
+        </div>
+    </main>
+{% endblock %}

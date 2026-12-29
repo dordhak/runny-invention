@@ -1,39 +1,54 @@
-import hmac
 import math
 import os
-from functools import wraps
 ## reqest (to read from data), redirect(to send the user back to a / or sucess page after submitting )
 ## session is Flask's signed cookie (who is logged in), it is NOT a run club session
 from flask import Flask, render_template, request, redirect, session, flash, url_for
 from datetime import date, datetime, timedelta
 
+from flask_wtf.csrf import CSRFError, CSRFProtect
+
+import auth
 import db
+import member_profile
+import strava_routes
+from auth import admin_required, current_user, profile_required
+from club import PACE_GROUPS, clean_tp_id, now, required_setting, today_iso
 from db import load_runner, load_sessions, save_runner, save_session
+from services import avatar_storage, strava_service
 
 ## Creates a flask application object, It creates a flask application which holds data(settings) and actions (functions/methods)
 # it passes the name __name__ look for templates
 app = Flask(__name__)
 
-# Settings come from .env on your laptop, and from the Vercel dashboard online
-def required_setting(name):
-    value = os.environ.get(name, "").strip()
-    if not value:
-        raise RuntimeError(f"{name} is not set. See .env.example.")
-    return value
-
 required_setting("DATABASE_URL")
-ADMIN_PIN = required_setting("ADMIN_PIN")
 # The key signs the login cookie so nobody can forge it
 app.secret_key = required_setting("FLASK_SECRET_KEY")
-# Lax stops other websites from submitting our admin forms with the admin's cookie
+# Lax stops other websites from submitting our forms with the member's cookie
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
+# Every POST form needs a csrf_token. It lasts as long as the login: the usual one hour
+# would make "I'm finished" fail after a long run.
+app.config["WTF_CSRF_TIME_LIMIT"] = None
+# The largest photo, plus a little room for the rest of the form
+app.config["MAX_CONTENT_LENGTH"] = avatar_storage.MAX_BYTES + 100_000
 # Vercel sets VERCEL. There the cookie is only sent over HTTPS, which localhost doesn't have.
 app.config["SESSION_COOKIE_SECURE"] = bool(os.environ.get("VERCEL"))
 app.teardown_appcontext(db.close_connection)
 
+CSRFProtect(app)
+strava_service.check_settings(app.logger)
+auth.init_app(app)
+app.register_blueprint(member_profile.bp)
+app.register_blueprint(strava_routes.bp)
+
+
+# Every template can use these. The header needs to know who is signed in.
+@app.context_processor
+def shared_values():
+    return {"current_user": current_user(), "strava_visible": strava_routes.strava_visible(), "strava_mock": strava_service.is_mock()}
+
 DEFAULT_GEOFENCE_M = 200
 MIN_MINUTES_PER_KM = 3
-PACE_GROUPS = ["Fast", "Medium", "Slow"]
 
 # What each flag on a run means, shown to the runner and the pacer
 FLAG_LABELS = {
@@ -62,16 +77,6 @@ def home():
     )
 
 # ---------------- Helpers for run validation ----------------
-
-# The server's clock in Malaysian time, never the phone's
-def now():
-    return datetime.now(db.CLUB_TZ)
-
-def today_iso():
-    return now().date().isoformat()
-
-def clean_tp_id(value):
-    return value.strip().lower().replace(" ", "")
 
 def find_runner(runners, tp_id):
     for runner in runners:
@@ -183,31 +188,20 @@ def credit_run(runner, run, verified_by):
     run["verified_by"] = verified_by
     return True
 
-# Put this under @app.route to make a page admin only
-def admin_required(view):
-    @wraps(view)
-    def wrapper(*args, **kwargs):
-        if not session.get("is_admin"):
-            return redirect(url_for("admin_login", next=view.__name__))
-        return view(*args, **kwargs)
-    return wrapper
-
-
 @app.route("/checkin",methods = ["GET", "POST"] )
+@profile_required
 def checkin():
     today = today_iso()
+    user = current_user()
 
     def show_page(error=None, code=200, already_in=False):
         session_open = find_session(load_sessions(), today) is not None
-        return render_template("checkin.html", error=error, session_open=session_open, already_in=already_in), code
+        return render_template("checkin.html", error=error, session_open=session_open, already_in=already_in, user=user), code
 
     if request.method == "GET":
-        return show_page()
+        already_in = run_status(find_runner(load_runner(), user["tp_id"]), today) is not None
+        return show_page(already_in=already_in)
 
-    tp_id = clean_tp_id(request.form.get("tp_id", ""))
-    if not tp_id.startswith("tp"):
-        return show_page("Please enter a valid TP number!!", 400)
-    name = request.form.get("name", "").strip()
     pace_choice = request.form.get("pace_choice")
     if pace_choice not in PACE_GROUPS:
         return show_page("Please choose a pace group!!", 400)
@@ -220,25 +214,12 @@ def checkin():
         sessions = load_sessions()
         club_session = find_session(sessions, today)
         if club_session is None:
-            return show_page("Check-in isn't open yet. Ask a pacer to open today's session.", 400)
+            return show_page("Check-in isn't open yet. Ask an organiser to open today's session.", 400)
 
         runners = load_runner()
-        runner = find_runner(runners, tp_id)
-        if runner is None:
-            if not name:
-                return show_page("Name is required for new runners!", 400)
-            runner = {
-                "tp_id":tp_id,
-                "name":name,
-                "pace_choice":pace_choice,
-                "distance":distance,
-                "total_km":0,
-                "session":0,
-                "pacer":False,
-                "dates":[]
-            }
-            runners.append(runner)
-        elif run_status(runner, today) is not None:
+        # Onboarding created this runner, so it always exists
+        runner = find_runner(runners, user["tp_id"])
+        if run_status(runner, today) is not None:
             return show_page(f"You've already checked in today, {runner['name']}", already_in=True)
 
         # Old records may have no total_km. Save it before distance changes, because it falls back to distance.
@@ -267,9 +248,6 @@ def checkin():
         # This also adds them to today's attendance
         save_runner(runners)
 
-    # Remember this runner on this phone, so /finish knows who they are
-    session["tp_id"] = tp_id
-    session["run_date"] = today
     # Shown once on the next page, then removed by show_finish(). Never put the tp_id in here.
     session["just_checked_in"] = {
         "name": runner["name"][:80],  # the cookie has a size limit
@@ -281,42 +259,26 @@ def checkin():
     return redirect("/finish")
 
 
-# Works out which run this phone is finishing. Returns (runner, day) or (None, None)
+# Works out which run the signed-in member is finishing. Returns (runner, day) or (None, None)
 def current_run(runners):
-    tp_id, day = session.get("tp_id"), session.get("run_date")
-    if not tp_id or not day:
+    runner = find_runner(runners, current_user()["tp_id"])
+    if runner is None:
         return None, None
-    runner = find_runner(runners, tp_id)
-    if runner is None or run_status(runner, day) is None:
-        return None, None
-    if day != today_iso():
-        # A run that crosses midnight can still be finished, older ones can't
-        yesterday = (now().date() - timedelta(days=1)).isoformat()
-        run = get_run(runner, day)
-        if day != yesterday or run is None or run.get("finish_time") or run.get("status") not in ("pending", "pending_review"):
-            return None, None
-    return runner, day
+    if run_status(runner, today_iso()) is not None:
+        return runner, today_iso()
+    # A run that crosses midnight can still be finished, older ones can't
+    yesterday = (now().date() - timedelta(days=1)).isoformat()
+    run = get_run(runner, yesterday)
+    if run and not run.get("finish_time") and run.get("status") in ("pending", "pending_review"):
+        return runner, yesterday
+    return None, None
 
 
 @app.route("/finish", methods=["GET", "POST"])
+@profile_required
 def finish():
     if request.method == "GET":
         return show_finish()
-
-    action = request.form.get("action")
-    if action == "switch":
-        session.pop("tp_id", None)
-        session.pop("run_date", None)
-        return redirect("/finish")
-
-    if action == "lookup":
-        tp_id = clean_tp_id(request.form.get("tp_id", ""))
-        runner = find_runner(load_runner(), tp_id)
-        if runner is None or run_status(runner, today_iso()) is None:
-            return show_finish("No check-in found for today. Check in first!", 400)
-        session["tp_id"] = tp_id
-        session["run_date"] = today_iso()
-        return redirect("/finish")
 
     distance = parse_distance(request.form.get("distance"))
     if distance is None:
@@ -327,7 +289,7 @@ def finish():
         runners = load_runner()
         runner, day = current_run(runners)
         if runner is None:
-            return show_finish("No open run found. Enter your TP number to find it.", 400)
+            return show_finish("No open run found. Check in first!", 400)
         run = get_run(runner, day)
         # The first finish is final. A second tap, or a run a pacer already closed, changes nothing.
         if run is None or run.get("finish_time") or run.get("status") not in ("pending", "pending_review"):
@@ -342,7 +304,7 @@ def finish():
         if elapsed is None or elapsed < distance * MIN_MINUTES_PER_KM * 60:
             add_flag(run, "too_fast")
 
-        # A flag from check-in is still in the list, so that run waits for a pacer too
+        # A flag from check-in is still in the list, so that run waits for an organiser too
         if run["flags"]:
             run["status"] = "pending_review"
         else:
@@ -388,7 +350,19 @@ def show_leader():
         return render_template("leaderboard.html", runners = [])
     # Runners with 0 km have no verified run yet
     sorted_runners = sorted([r for r in runners if total_km(r) > 0],key=total_km,reverse=True)
-    return render_template("leaderboard.html", runners = sorted_runners)
+    return render_template("leaderboard.html", runners = [public_runner(r) for r in sorted_runners])
+
+# Everything the public may see about a runner. Never add the TP number, email, phone or emergency contact.
+def public_runner(runner):
+    return {
+        "name": runner["name"],
+        "pace": pace_of(runner),
+        "total_km": total_km(runner),
+        "session": runner.get("session", 0),
+        "pacer": runner.get("pacer", False),
+        "avatar_url": runner.get("avatar_url"),
+        "custom_avatar_path": runner.get("custom_avatar_path"),
+    }
 
 # 
 @app.route("/pace-groups",methods=["GET"])
@@ -418,31 +392,6 @@ def show_sessions():   # <-- rename this from load_sessions to show_sessions
 
 # ---------------- Admin pages ----------------
 
-# Pages that login may send the admin to. Never redirect to an address taken from the URL.
-ADMIN_PAGES = ["close_group", "assign_pacer", "search_runner"]
-
-
-@app.route("/admin/login", methods=["GET", "POST"])
-def admin_login():
-    next_page = request.values.get("next")
-    if next_page not in ADMIN_PAGES:
-        next_page = "close_group"
-    if request.method == "POST":
-        pin = request.form.get("pin", "").strip()
-        # compare_digest takes the same time for any wrong PIN, so the timing gives nothing away
-        if hmac.compare_digest(pin.encode(), ADMIN_PIN.encode()):
-            session["is_admin"] = True
-            return redirect(url_for(next_page))
-        return render_template("admin-login.html", error="Access Denied!! Admin only", next_page=next_page), 403
-    return render_template("admin-login.html", error=None, next_page=next_page)
-
-
-@app.route("/admin/logout", methods=["POST"])
-def admin_logout():
-    session.pop("is_admin", None)
-    return redirect("/")
-
-
 @app.route("/assign-pacer", methods=["GET", "POST"])
 @admin_required
 def assign_pacer():
@@ -458,6 +407,7 @@ def assign_pacer():
             else:
                 runner["pacer"] = not runner.get("pacer", False)
                 save_runner(runners)
+                db.sync_pacer_role(runner["tp_id"])
                 if runner["pacer"]:
                     message = f"{runner['name']} is now assigned as a pacer."
                 else:
@@ -485,7 +435,9 @@ def search_runner():
             if not matches:
                 error = "Runner not found"
 
-    return render_template("search.html", error=error, matches=matches, query=query)
+    # Emails, phones and emergency contacts are only ever loaded here
+    private = db.load_private_details() if matches else {}
+    return render_template("search.html", error=error, matches=matches, query=query, private=private)
 
 
 # Opens today's session, or edits it if it is already open. Returns an error message or None
@@ -620,6 +572,28 @@ def close_group():
         form_values=form_values,
         default_geofence=DEFAULT_GEOFENCE_M,
     )
+
+# ---------------- Error pages ----------------
+
+@app.errorhandler(403)
+def not_allowed(error):
+    return render_template("error.html", title="Admins only", text="Your account can't open this page. If you should be an admin, ask whoever runs the site to add your email."), 403
+
+
+@app.errorhandler(404)
+def not_found(error):
+    return render_template("error.html", title="Page not found", text="That page doesn't exist, or it has moved."), 404
+
+
+@app.errorhandler(413)
+def too_large(error):
+    return render_template("error.html", title="That photo is too big", text="Choose a photo under 4 MB. Nothing was saved, so go back and try again."), 413
+
+
+@app.errorhandler(CSRFError)
+def form_expired(error):
+    return render_template("error.html", title="That page was out of date", text="Nothing was saved. Go back, refresh the page and try again."), 400
+
 
 if __name__ == "__main__":
     app.run(debug=True)

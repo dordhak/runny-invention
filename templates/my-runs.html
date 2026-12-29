@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_dates.html" import nice_date %}
+{% block title %}My runs{% endblock %}
+{% block body_class %}page-my-runs{% endblock %}
+{% block content %}
+    <main id="main">
+        <header class="stage masthead">
+            <div class="wrap masthead-grid">
+                <div>
+                    <h1>My runs</h1>
+                    <p class="lead">Only you can see this page.</p>
+                </div>
+                <dl class="figures">
+                    <div><dt>Total km</dt><dd>{{ user.total_km }}</dd></div>
+                    <div><dt>Sessions</dt><dd>{{ user.session_count }}</dd></div>
+                    <div><dt>This week</dt><dd>{{ week_km }}{% if user.weekly_goal_km %}<span class="figure-of"> of {{ user.weekly_goal_km }} km</span>{% else %} km{% endif %}</dd></div>
+                </dl>
+            </div>
+        </header>
+        <div class="wrap page-body page-body--narrow">
+            {% if runs %}
+            <ul class="card rows">
+                {% for run in runs %}
+                <li>
+                    <div class="row-main">
+                        <strong class="runner-name">{{ nice_date(run.date) }}</strong>
+                        <span class="row-meta">{% if run.location %}{{ run.location }}, {% endif %}{% if run.distance %}{{ run.distance }} km{% endif %}{% if run.minutes is not none %} in {{ run.minutes }} min{% endif %}</span>
+                    </div>
+                    <div class="run-badges">
+                        <span class="status-badge status-badge--{{ run.status }}">{{ run.status | replace("_", " ") | capitalize }}</span>
+                        {% if run.strava %}<span class="status-badge{% if strava_mock %} status-badge--pending_review{% else %} status-badge--verified{% endif %}">Strava: Verified{% if strava_mock %} (Mock){% endif %}</span>{% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="empty-state">
+                <h2>No runs yet</h2>
+                <p>Your runs are listed here after your first check-in.</p>
+                <a class="btn btn-primary" href="/checkin">Check in</a>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+{% endblock %}

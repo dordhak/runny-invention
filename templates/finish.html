@@ -1,37 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0e1013">
-    <title>Finish | Pacemaker Run Club</title>
-    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-    <link rel="preload" href="{{ url_for('static', filename='fonts/bricolage-grotesque-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script src="{{ url_for('static', filename='geo.js') }}" defer></script>
-</head>
-<body class="page-finish">
-    <a class="skip-link" href="#main">Skip to main content</a>
-    <header class="site-header">
-        <a class="brand" href="/">Pacemaker</a>
-        <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
-        <nav class="site-nav" id="site-nav" aria-label="Main navigation" popover>
-            <ul class="nav-list">
-                <li><a href="/">Home</a></li>
-                <li><a href="/checkin">Check in</a></li>
-                <li><a href="/finish" aria-current="page">Finish</a></li>
-                <li><a href="/leaderboard">Leaderboard</a></li>
-                <li><a href="/pace-groups">Pace groups</a></li>
-                <li><a href="/sessions">Sessions</a></li>
-            </ul>
-            <button class="admin-button" type="button" popovertarget="admin-nav">Admin</button>
-            <ul class="nav-list admin-nav" id="admin-nav" aria-label="Admin pages" popover>
-                <li><a href="/close-group">Close group</a></li>
-                <li><a href="/assign-pacer">Assign pacer</a></li>
-                <li><a href="/search">Search runner</a></li>
-            </ul>
-        </nav>
-    </header>
+{% extends "base.html" %}
+{% block title %}Finish{% endblock %}
+{% block body_class %}page-finish{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='geo.js') }}" defer></script>{% endblock %}
+{% block content %}
     {% include "_checkin_toast.html" %}
     {% if not runner_name %}
     <main id="main" class="split">
@@ -43,16 +14,11 @@
         </header>
         <div class="split-main">
             {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
-            <form class="form" method="post" action="/finish">
-                <input type="hidden" name="action" value="lookup">
-                <div class="form-field">
-                    <label for="tp_id">TP number</label>
-                    <input type="text" id="tp_id" name="tp_id" required autocapitalize="none" spellcheck="false" aria-describedby="tp_id-hint">
-                    <p class="hint" id="tp_id-hint">Use the TP number you checked in with today.</p>
-                </div>
-                <button type="submit" class="btn btn-primary btn-large">Find my run</button>
-            </form>
-            <p class="form-foot">Not checked in yet? <a class="text-link" href="/checkin">Check in first</a></p>
+            <div class="empty-state">
+                <h2>No run to finish</h2>
+                <p>Check in first, then come back here when you're done.</p>
+                <a class="btn btn-primary" href="/checkin">Check in</a>
+            </div>
         </div>
     </main>
     {% else %}
@@ -78,10 +44,11 @@
                 <a class="btn btn-primary btn-large" href="/leaderboard">See the leaderboard</a>
                 {% elif status == "rejected" %}
                 <p class="run-result">This run was not approved</p>
-                <p class="run-note">No km were added. Speak to a pacer if that looks wrong.</p>
+                <p class="run-note">No km were added. Speak to an organiser if that looks wrong.</p>
                 {% else %}
                     {% if can_finish %}
                     <form method="post" action="/finish" data-geo>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="action" value="finish">
                         <input type="hidden" name="lat">
                         <input type="hidden" name="lng">
@@ -101,11 +68,11 @@
                     </form>
                     {% else %}
                     <p class="run-result">Finish recorded for {{ distance }}&nbsp;km</p>
-                    <p class="run-note">It will count once a pacer approves it.</p>
+                    <p class="run-note">It will count once an organiser approves it.</p>
                     {% endif %}
                     {% if reasons %}
                     <div class="run-review">
-                        <strong>A pacer will review this run</strong>
+                        <strong>An organiser will review this run</strong>
                         <ul>
                             {% for reason in reasons %}
                             <li>{{ reason }}</li>
@@ -119,12 +86,6 @@
 
         {# One bar is this runner: at the start line while running, over the finish line when done #}
         <div class="solo-lane{% if finished or status == 'verified' %} solo-lane--done{% endif %}" aria-hidden="true"><i class="mark"></i></div>
-
-        <form class="wrap run-switch" method="post" action="/finish">
-            <input type="hidden" name="action" value="switch">
-            <button type="submit" class="btn btn-secondary">Not you? Switch runner</button>
-        </form>
     </main>
     {% endif %}
-</body>
-</html>
+{% endblock %}

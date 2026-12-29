@@ -1,0 +1,57 @@
+{# Needs strava (the connection, or None) and activities #}
+{% from "_flashes.html" import flashes %}
+<section class="card strava" id="strava" aria-labelledby="strava-title">
+    <header class="strava-head">
+        <h2 id="strava-title">Strava</h2>
+        {% if strava and not strava.strava_connected %}
+        <span class="status-badge status-badge--rejected">Connect again</span>
+        {% elif strava and strava.strava_is_mock %}
+        <span class="status-badge status-badge--pending_review">Connected (Mock Mode)</span>
+        {% elif strava %}
+        <span class="status-badge status-badge--verified">Connected</span>
+        {% else %}
+        <span class="status-badge">Not connected</span>
+        {% endif %}
+    </header>
+
+    {{ flashes("strava-") }}
+    {% if strava_mock %}
+    <p class="banner banner--review"><strong>Mock mode.</strong> This isn't the real Strava. The runs below are made up for testing.</p>
+    {% endif %}
+
+    {% if strava and strava.strava_connected %}
+    <p class="strava-note">{% if strava.synced_at %}Last synced {{ nice_date(strava.synced_at[:10]) }} at {{ strava.synced_at[11:16] }}{% else %}Not synced yet{% endif %}</p>
+    <div class="strava-actions">
+        <form method="post" action="/integrations/strava/sync">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-small btn-primary">Sync now</button>
+        </form>
+        <form method="post" action="/integrations/strava/disconnect">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-small btn-secondary">Disconnect</button>
+        </form>
+    </div>
+    <p class="hint">Disconnecting deletes your Strava runs from this site.</p>
+
+    {% if activities %}
+    <h3 class="strava-list-title">Recent activities</h3>
+    <ul class="rows">
+        {% for a in activities %}
+        <li>
+            <div class="row-main">
+                <strong class="runner-name">{{ a.name }}</strong>
+                <span class="row-meta">{{ nice_date(a.date) }}, {{ "%.2f" | format(a.distance_m / 1000) }} km in {{ a.moving_time_s // 60 }}:{{ "%02d" | format(a.moving_time_s % 60) }}</span>
+            </div>
+            {% if a.matched_checkin_id %}<span class="status-badge status-badge--{% if a.is_mock %}pending_review{% else %}verified{% endif %}">Verified{% if a.is_mock %} (Mock){% endif %}</span>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    {% else %}
+    <p class="strava-note">Connect Strava to compare your runs with your check-ins. Only you can see your Strava runs, and they never change your km.</p>
+    <form method="post" action="/integrations/strava/connect">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary">Connect with Strava</button>
+    </form>
+    {% endif %}
+</section>

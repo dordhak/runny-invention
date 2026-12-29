@@ -10,6 +10,7 @@ import psycopg
 from dotenv import load_dotenv
 from flask import g
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 # Reads .env on your laptop. On Vercel there is no .env, the variables are set in the dashboard.
 load_dotenv()
@@ -62,7 +63,12 @@ def to_iso(moment):
 def load_runner():
     connection = get_connection()
     runners = {}
-    for row in connection.execute("SELECT * FROM runners ORDER BY id"):
+    # The photo comes from the runner's account, if they have one
+    for row in connection.execute("""
+        SELECT r.*, u.avatar_url, u.custom_avatar_path
+        FROM runners r LEFT JOIN users u ON u.id = r.user_id
+        ORDER BY r.id
+    """):
         runners[row["tp_id"]] = {
             "tp_id": row["tp_id"],
             "name": row["name"],
@@ -71,6 +77,8 @@ def load_runner():
             "total_km": row["total_km"],
             "session": row["session_count"],
             "pacer": row["pacer"],
+            "avatar_url": row["avatar_url"],
+            "custom_avatar_path": row["custom_avatar_path"],
             "dates": [],
             "runs": {},
         }
@@ -222,3 +230,225 @@ def save_runner(runners):
 # Saves one session's details. Attendees are not saved here, save_runner() records them.
 def save_session(club_session):
     write_sessions(get_connection(), [club_session])
+
+
+# ---------------- Accounts ----------------
+
+# Raised when something that must be unique already belongs to someone else
+class AlreadyTaken(Exception):
+    pass
+
+
+# The account together with its runner. tp_id is empty until onboarding is finished.
+# If someone deletes the runner in Neon, the profile counts as unfinished, so the member can set it up again.
+def get_user(user_id):
+    return get_connection().execute(
+        """
+        SELECT u.*, r.tp_id, r.total_km, r.session_count, COALESCE(r.pacer, FALSE) AS pacer,
+               (u.profile_completed AND r.tp_id IS NOT NULL) AS profile_completed,
+               EXISTS (SELECT 1 FROM session_attendees a WHERE a.tp_id = r.tp_id) AS has_checked_in
+        FROM users u LEFT JOIN runners r ON r.user_id = u.id
+        WHERE u.id = %s
+        """,
+        (user_id,),
+    ).fetchone()
+
+
+# Creates the account on the first login. Later logins update the email and Google photo only,
+# so a name changed on the profile page is kept.
+def save_google_login(google_sub, email, display_name, avatar_url):
+    try:
+        row = get_connection().execute(
+            """
+            INSERT INTO users (google_sub, email, display_name, avatar_url) VALUES (%s, %s, %s, %s)
+            ON CONFLICT (google_sub) DO UPDATE SET
+                email = EXCLUDED.email, avatar_url = EXCLUDED.avatar_url, updated_at = now()
+            RETURNING id
+            """,
+            (google_sub, email, display_name, avatar_url),
+        ).fetchone()
+    except psycopg.errors.UniqueViolation:
+        raise AlreadyTaken("email") from None
+    return row["id"]
+
+
+def set_role(user_id, role):
+    get_connection().execute("UPDATE users SET role = %s, updated_at = now() WHERE id = %s", (role, user_id))
+
+
+# Keeps the role column in step after an admin changes the pacer badge
+def sync_pacer_role(tp_id):
+    get_connection().execute(
+        """
+        UPDATE users u SET role = CASE WHEN r.pacer THEN 'pacer' ELSE 'runner' END, updated_at = now()
+        FROM runners r WHERE r.user_id = u.id AND r.tp_id = %s AND u.role <> 'admin'
+        """,
+        (tp_id,),
+    )
+
+
+# Saves the profile, and creates the runner the first time.
+# Raises AlreadyTaken if the TP number belongs to someone else: the database decides, so two people can't both get it.
+def save_profile(user_id, profile):
+    try:
+        with transaction():
+            connection = get_connection()
+            connection.execute(
+                """
+                UPDATE users SET
+                    display_name = %(display_name)s, default_pace_group = %(default_pace_group)s,
+                    preferred_distance_km = %(preferred_distance_km)s, weekly_goal_km = %(weekly_goal_km)s,
+                    custom_avatar_path = %(custom_avatar_path)s, phone = %(phone)s,
+                    emergency_contact_name = %(emergency_contact_name)s,
+                    emergency_contact_phone = %(emergency_contact_phone)s,
+                    profile_completed = TRUE, updated_at = now()
+                WHERE id = %(user_id)s
+                """,
+                {**profile, "user_id": user_id},
+            )
+            user = get_user(user_id)
+            if user["tp_id"] is None:
+                connection.execute(
+                    "INSERT INTO runners (tp_id, name, pace_choice, user_id) VALUES (%s, %s, %s, %s)",
+                    (profile["tp_id"], profile["display_name"], profile["default_pace_group"], user_id),
+                )
+            else:
+                # After the first check-in the TP number is locked, whatever the form says
+                tp_id = user["tp_id"] if user["has_checked_in"] else profile["tp_id"]
+                connection.execute(
+                    "UPDATE runners SET tp_id = %s, name = %s WHERE user_id = %s",
+                    (tp_id, profile["display_name"], user_id),
+                )
+    except psycopg.errors.UniqueViolation:
+        raise AlreadyTaken("tp_id") from None
+
+
+# Private details for the admin search page, by TP number.
+# They are kept out of load_runner(), so a public page can't show them by mistake.
+def load_private_details():
+    rows = get_connection().execute("""
+        SELECT r.tp_id, u.email, u.phone, u.emergency_contact_name, u.emergency_contact_phone
+        FROM runners r JOIN users u ON u.id = r.user_id
+    """)
+    return {row["tp_id"]: row for row in rows}
+
+
+# ---------------- Photos (use services/avatar_storage.py, not these) ----------------
+
+def save_avatar(key, content_type, data):
+    get_connection().execute(
+        "INSERT INTO avatars (key, content_type, data) VALUES (%s, %s, %s)", (key, content_type, data)
+    )
+
+
+def load_avatar(key):
+    row = get_connection().execute("SELECT data, content_type FROM avatars WHERE key = %s", (key,)).fetchone()
+    return (bytes(row["data"]), row["content_type"]) if row else None
+
+
+def delete_avatar(key):
+    get_connection().execute("DELETE FROM avatars WHERE key = %s", (key,))
+
+
+# ---------------- One member's check-ins, and Strava ----------------
+
+# Newest first. id is what strava_activities.matched_checkin_id points to.
+def load_checkins(user_id):
+    return get_connection().execute(
+        """
+        SELECT a.id, a.run_date, a.status, a.distance, a.check_in_time, a.finish_time, a.flags, s.location
+        FROM session_attendees a
+        JOIN runners r ON r.tp_id = a.tp_id
+        LEFT JOIN sessions s ON s.id = a.session_id
+        WHERE r.user_id = %s ORDER BY a.run_date DESC
+        """,
+        (user_id,),
+    ).fetchall()
+
+
+def get_strava_connection(user_id):
+    return get_connection().execute("SELECT * FROM strava_connections WHERE user_id = %s", (user_id,)).fetchone()
+
+
+# Replaces any older connection, for example a mock one. Its activities go too.
+def save_strava_connection(user_id, tokens):
+    try:
+        with transaction():
+            delete_strava(user_id)
+            get_connection().execute(
+                """
+                INSERT INTO strava_connections (
+                    user_id, strava_athlete_id, strava_is_mock, strava_access_token,
+                    strava_refresh_token, strava_token_expires_at, strava_scope)
+                VALUES (
+                    %(user_id)s, %(strava_athlete_id)s, %(strava_is_mock)s, %(strava_access_token)s,
+                    %(strava_refresh_token)s, %(strava_token_expires_at)s, %(strava_scope)s)
+                """,
+                {**tokens, "user_id": user_id},
+            )
+    except psycopg.errors.UniqueViolation:
+        raise AlreadyTaken("strava_athlete_id") from None
+
+
+def save_strava_tokens(user_id, tokens):
+    get_connection().execute(
+        """
+        UPDATE strava_connections SET strava_access_token = %(strava_access_token)s,
+            strava_refresh_token = %(strava_refresh_token)s, strava_token_expires_at = %(strava_token_expires_at)s
+        WHERE user_id = %(user_id)s
+        """,
+        {**tokens, "user_id": user_id},
+    )
+
+
+# Strava refused our token, so the member has to connect again
+def mark_strava_disconnected(user_id):
+    get_connection().execute("UPDATE strava_connections SET strava_connected = FALSE WHERE user_id = %s", (user_id,))
+
+
+def delete_strava(user_id):
+    with transaction():
+        get_connection().execute("DELETE FROM strava_activities WHERE user_id = %s", (user_id,))
+        get_connection().execute("DELETE FROM strava_connections WHERE user_id = %s", (user_id,))
+
+
+def load_strava_activities(user_id, is_mock):
+    return get_connection().execute(
+        "SELECT * FROM strava_activities WHERE user_id = %s AND is_mock = %s ORDER BY start_date DESC",
+        (user_id, is_mock),
+    ).fetchall()
+
+
+# An activity that is already saved is updated, never added twice
+def save_strava_activities(user_id, activities):
+    with get_connection().cursor() as cursor:
+        cursor.executemany(
+            """
+            INSERT INTO strava_activities (
+                user_id, external_activity_id, name, sport_type, distance_m,
+                moving_time_s, elapsed_time_s, start_date, is_mock, raw_payload)
+            VALUES (
+                %(user_id)s, %(external_activity_id)s, %(name)s, %(sport_type)s, %(distance_m)s,
+                %(moving_time_s)s, %(elapsed_time_s)s, %(start_date)s, %(is_mock)s, %(raw_payload)s)
+            ON CONFLICT (user_id, external_activity_id) DO UPDATE SET
+                name = EXCLUDED.name, sport_type = EXCLUDED.sport_type, distance_m = EXCLUDED.distance_m,
+                moving_time_s = EXCLUDED.moving_time_s, elapsed_time_s = EXCLUDED.elapsed_time_s,
+                start_date = EXCLUDED.start_date, is_mock = EXCLUDED.is_mock, raw_payload = EXCLUDED.raw_payload
+            """,
+            [{**a, "user_id": user_id, "raw_payload": Jsonb(a["raw_payload"])} for a in activities],
+        )
+
+
+# matches is {activity id: check-in id}. Activities that aren't in it are unmatched.
+def save_strava_matches(user_id, matches):
+    connection = get_connection()
+    connection.execute("UPDATE strava_activities SET matched_checkin_id = NULL WHERE user_id = %s", (user_id,))
+    with connection.cursor() as cursor:
+        cursor.executemany(
+            "UPDATE strava_activities SET matched_checkin_id = %s WHERE id = %s AND user_id = %s",
+            [(checkin_id, activity_id, user_id) for activity_id, checkin_id in matches.items()],
+        )
+
+
+def set_strava_synced(user_id):
+    get_connection().execute("UPDATE strava_connections SET strava_last_synced_at = now() WHERE user_id = %s", (user_id,))

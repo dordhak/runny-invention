@@ -1,5 +1,10 @@
-# Everything needed on your laptop. Vercel reads pyproject.toml, so keep the first three the same there.
+# Everything needed on your laptop. Vercel reads pyproject.toml, so keep every line except qrcode the same there.
 flask>=3.1,<4
 psycopg[binary]>=3.3,<4
 python-dotenv>=1.2,<2
+authlib>=1.6,<2
+requests>=2.32,<3
+flask-wtf>=1.2,<2
+cryptography>=45
+pillow>=12,<14
 qrcode[pil]>=8.3,<9

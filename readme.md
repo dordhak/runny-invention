@@ -10,14 +10,17 @@ I wanted to build a practical, real-world tool to support organizing group runs 
 
 ### Web app (`app.py`)
 
-- **Check-in:** Runners check in with their TP number, pace group and distance (1–5 km) once an organizer has opened today's session.
+- **Google sign-in:** Each runner signs in with their own Google account and sets up a profile once: name, TP number, pace group and, if they like, a photo, weekly goal and emergency contact.
+- **Check-in:** Signed-in runners choose a pace group and distance (1–5 km) once an organizer has opened today's session.
 - **"I'm Finished" button:** The server checks the runner's location and run time. Kilometres count only once a run is verified.
-- **Pacer review:** Runs with no GPS, outside the venue area or finished too quickly wait for an organizer to approve or reject them.
+- **Run review:** Runs with no GPS, outside the venue area or finished too quickly wait for an organizer to approve or reject them.
 - **Batch close:** Organizers can verify all pending runners in a pace group with one tap.
 - **Pace groups:** Shows today's runners by group, with their run status and `[PACER]` tags.
 - **Leaderboard:** Ranks runners by total verified kilometres.
+- **My runs:** Shows each runner their own history, which nobody else can open.
+- **Strava (test version):** Compares a runner's Strava runs with their check-ins. It uses made-up runs until `STRAVA_MODE` is set to `live` with real keys.
 - **Session history:** Lists each session's date, location and attendees, newest first.
-- **Admin tools:** Opening sessions, closing groups, assigning pacers and searching runners all require a PIN.
+- **Admin tools:** Only the Google accounts listed in `ADMIN_EMAILS` can open sessions, close groups, assign pacers and search runners.
 
 ### Command line (`main.py`)
 
@@ -29,7 +32,9 @@ The command-line version adds kilometres at check-in, without run verification.
 
 ### Privacy
 
-- Student IDs (`tp_id`) are hidden from the leaderboard, pace groups and session history.
+- Other runners see only a name, photo, pace group, km, session count and pacer badge.
+- Email addresses, TP numbers, phone numbers and emergency contacts are shown only to the runner and to admins.
+- Uploaded photos are resized, which also removes any location saved inside them.
 - The web app saves only how far a runner was from the venue, never their coordinates.
 
 ## Pace Groups
@@ -64,8 +69,13 @@ You need a Postgres database. [DEPLOY.md](DEPLOY.md) explains how to create a fr
    venv/bin/python -m pip install -r requirements.txt
    ```
 
-2. Run `schema.sql` on your database to create the tables.
-3. Copy `.env.example` to `.env` and fill in `DATABASE_URL`, `ADMIN_PIN` and `FLASK_SECRET_KEY`.
+2. Copy `.env.example` to `.env` and fill it in. The file explains each setting. For sign-in you need a Google OAuth client, which [DEPLOY.md](DEPLOY.md) explains.
+3. Run `schema.sql` on your database, then add the newer tables. Without `--apply`, the second command only does a trial run.
+
+   ```powershell
+   venv\Scripts\python.exe migrate.py --apply
+   ```
+
 4. Start the app.
 
    Windows:
@@ -80,11 +90,20 @@ You need a Postgres database. [DEPLOY.md](DEPLOY.md) explains how to create a fr
    venv/bin/python app.py
    ```
 
-5. Open <http://127.0.0.1:5000> in your browser.
-6. Go to **Close Group**, enter your admin PIN and open today's session. Runners can't check in until you do.
-7. Runners can now use **Check In**, then **Finish** when their run is done. Allow location access when the browser asks.
+5. Open <http://127.0.0.1:5000> in your browser. Use that address and not `localhost`, because Google checks it.
+6. Sign in with an account from `ADMIN_EMAILS`, go to **Close group** and open today's session. Runners can't check in until you do.
+7. Runners can now sign in and use **Check in**, then **Finish** when their run is done. Allow location access when the browser asks.
 
 Press `Ctrl+C` in the terminal to stop the app.
+
+### Tests
+
+The tests delete everything in their database, so they only run on an empty Postgres database on your own computer, with `test` in its name:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql://postgres@127.0.0.1:5432/runclub_test"
+venv\Scripts\python.exe -m unittest
+```
 
 ### Command-line version
 
@@ -106,16 +125,25 @@ Browsers share location only over HTTPS (or on `localhost`), so runners need the
 
 ```text
 run_club/
-├── app.py               # Flask web app
+├── app.py               # Flask web app: check-in, finish, public and admin pages
+├── auth.py              # Google sign-in, and who can open which page
+├── member_profile.py    # Onboarding, profile, run history and photos
+├── strava_routes.py     # Connecting, syncing and disconnecting Strava
+├── services/            # Strava and photo storage, both replaceable
+├── club.py              # Small helpers the files above share
 ├── db.py                # Loads and saves the web app's data
-├── schema.sql           # Database tables
+├── schema.sql           # First database tables
+├── migrations/          # Later database changes
+├── migrate.py           # Applies them
+├── tests/               # Automated tests
 ├── import_to_neon.py    # One-time import from the JSON files
 ├── make_qr.py           # Makes the check-in QR code
 ├── main.py              # Command-line app
-├── templates/           # Web pages
-├── static/              # Stylesheet and location script
+├── templates/           # Web pages, which all build on base.html
+├── static/              # Stylesheet, font and small scripts
 ├── runners_list.json    # Command-line runner records (ignored by Git)
 ├── sessions_list.json   # Command-line session records (ignored by Git)
+├── .env.example         # Settings to copy into .env
 ├── DEPLOY.md            # How to put the web app online
 └── readme.md
 ```
@@ -131,4 +159,6 @@ run_club/
 - [x] Build a phone-friendly Flask web app
 - [x] Verify runs with GPS, server time and pacer approval
 - [x] Store the web app's data in Postgres
-- [ ] Host the web app over HTTPS for use on phones
+- [x] Host the web app over HTTPS for use on phones
+- [x] Replace the shared PIN with Google sign-in and member profiles
+- [ ] Connect the real Strava

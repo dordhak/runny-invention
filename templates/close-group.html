@@ -1,19 +1,20 @@
 {% extends "base.html" %}
 {% from "_dates.html" import nice_date %}
+{% from "_photo.html" import glass %}
 {% block title %}Close group{% endblock %}
 {% block body_class %}page-close-group{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='geo.js') }}" defer></script>{% endblock %}
 {% block content %}
     <main id="main">
-        <header class="stage masthead masthead--admin">
-            <div class="wrap masthead-grid">
+        <header class="pane pane--strip" {{ glass("canopy") }}>
+            <div class="pane-text">
                 <h1>Close group</h1>
-                <p class="lead">Open today's session, then verify each group when they are back.</p>
+                <p class="pane-lead">Open today's session, then verify each group when they are back.</p>
             </div>
             {% include "_admin_tabs.html" %}
         </header>
 
-        <div class="wrap page-body">
+        <div class="cloth"><div class="wrap">
 
             {% if open_dates %}
             <div class="banner banner--review banner--dates">
@@ -27,7 +28,7 @@
             {% endif %}
 
             {% if day == today %}
-            <details class="card session-setup"{% if not today_run or today_run.cancelled or form_values.get('lat') is none %} open{% endif %}>
+            <details class="session-setup"{% if not today_run or today_run.cancelled or form_values.get('lat') is none %} open{% endif %}>
                 <summary>
                     <span>
                         <strong>{% if today_run %}{{ today_run.location }}{% else %}Open today's session{% endif %}</strong>
@@ -88,7 +89,7 @@
                 {% for pace, rows in groups.items() %}
                 {% set waiting = rows | selectattr("status", "equalto", "pending") | list | length %}
                 {% set still_out = rows | selectattr("still_out") | list | length %}
-                <section class="card pace-card pace-{{ pace | lower }}" aria-labelledby="{{ pace | lower }}-heading">
+                <section class="pace-card pace-{{ pace | lower }}" aria-labelledby="{{ pace | lower }}-heading">
                     <header class="pace-head">
                         <h3 id="{{ pace | lower }}-heading">{{ pace }}</h3>
                         <p>{{ rows | length }} runner{{ "" if rows | length == 1 else "s" }}{% if still_out %}, {{ still_out }} not back yet{% endif %}</p>
@@ -131,6 +132,6 @@
                 </section>
                 {% endfor %}
             </div>
-        </div>
+        </div></div>
     </main>
 {% endblock %}

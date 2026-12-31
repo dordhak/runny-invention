@@ -1,31 +1,28 @@
 {% extends "base.html" %}
 {% from "_dates.html" import nice_date %}
+{% from "_photo.html" import glass %}
 {% block title %}Pace groups{% endblock %}
 {% block body_class %}page-pace{% endblock %}
 {% block content %}
     <main id="main">
-        <header class="stage masthead">
-            <div class="wrap masthead-grid">
-                <div>
-                    <h1>Pace groups</h1>
-                    <p class="lead">Find the group that matches today's run.</p>
-                </div>
-                <dl class="figures">
-                    <div><dt>Session date</dt><dd>{{ nice_date(today) }}</dd></div>
-                    <div><dt>Runners today</dt><dd>{{ total }}</dd></div>
-                </dl>
-            </div>
+        <header class="plain-head">
+            <h1>Pace groups</h1>
+            <dl class="figures">
+                <div><dt>Today</dt><dd>{{ nice_date(today) }}</dd></div>
+                <div><dt>Runners</dt><dd>{{ total }}</dd></div>
+            </dl>
         </header>
 
-        <div class="wrap page-body pace-grid">
-            {% for pace, group in (("Fast", fast), ("Medium", medium), ("Slow", slow)) %}
-            <section class="card pace-card pace-{{ pace | lower }}" aria-labelledby="{{ pace | lower }}-heading">
-                <header class="pace-head">
-                    <h2 id="{{ pace | lower }}-heading">{{ pace }}</h2>
-                    <p>{{ group | length }} runner{{ "" if group | length == 1 else "s" }}</p>
-                    <div class="tally" aria-hidden="true">{% for r in group %}<i></i>{% endfor %}</div>
-                </header>
+        {# Each wall is ribbed glass that goes past at that group's speed when the page opens. One coloured rib is one runner. #}
+        <div class="walls">
+            {% for pace, group, speed, name in (("Fast", fast, "5:00 to 5:30", "canopy"), ("Medium", medium, "6:00 to 6:30", "night-run"), ("Slow", slow, "7:00 to 8:00", "hyrox")) %}
+            <section class="wall pace-{{ pace | lower }}" {{ glass(name) }} aria-labelledby="{{ pace | lower }}-heading">
+                <div class="wall-glass" aria-hidden="true"></div>
+                <h2 id="{{ pace | lower }}-heading">{{ pace }}</h2>
+                <p class="wall-pace">{{ speed }} per km</p>
                 {% if group %}
+                <div class="wall-ribs" aria-hidden="true">{% for r in group %}<i style="--i: {{ loop.index0 }}"></i>{% endfor %}</div>
+                <p class="wall-count">{{ group | length }} runner{{ "" if group | length == 1 else "s" }} today</p>
                 <ul class="rows">
                     {% for r in group %}
                     <li>
@@ -35,7 +32,7 @@
                     {% endfor %}
                 </ul>
                 {% else %}
-                <p class="pace-empty">No runners in this group today</p>
+                <p class="wall-empty">Nobody has checked in to this group today</p>
                 {% endif %}
             </section>
             {% endfor %}

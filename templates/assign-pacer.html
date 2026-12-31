@@ -1,17 +1,18 @@
 {% extends "base.html" %}
+{% from "_photo.html" import glass %}
 {% block title %}Assign pacer{% endblock %}
 {% block body_class %}page-admin-pacer{% endblock %}
 {% block content %}
     <main id="main">
-        <header class="stage masthead masthead--admin">
-            <div class="wrap masthead-grid">
+        <header class="pane pane--strip" {{ glass("canopy") }}>
+            <div class="pane-text">
                 <h1>Assign pacer</h1>
-                <p class="lead">Pacers lead a group and wear the badge on the pace groups page.</p>
+                <p class="pane-lead">Pacers lead a group and wear the badge on the pace groups page.</p>
             </div>
             {% include "_admin_tabs.html" %}
         </header>
 
-        <div class="wrap page-body page-body--narrow">
+        <div class="cloth"><div class="wrap">
             {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
             {% if message %}<div class="banner banner--message" role="status">{{ message }}</div>{% endif %}
 
@@ -23,7 +24,7 @@
                     <p>{{ group | length }}</p>
                 </div>
                 {% if group %}
-                <ul class="card rows">
+                <ul class="rows">
                     {% for runner in group %}
                     <li>
                         <div class="row-main">
@@ -53,6 +54,6 @@
                 <p>Runners appear here once they sign in and finish their profile.</p>
             </div>
             {% endif %}
-        </div>
+        </div></div>
     </main>
 {% endblock %}

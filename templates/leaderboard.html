@@ -1,43 +1,46 @@
 {% extends "base.html" %}
 {% from "_avatar.html" import avatar %}
+{% from "_photo.html" import glass, photo, ribs %}
 {% block title %}Leaderboard{% endblock %}
 {% block body_class %}page-leaderboard{% endblock %}
 {% block content %}
     <main id="main">
         {% set club = namespace(km=0) %}
         {% for r in runners %}{% set club.km = club.km + (r.total_km) %}{% endfor %}
-        <header class="stage masthead{% if runners %} masthead--podium{% endif %}">
-            <div class="wrap masthead-grid">
-                <div>
-                    <h1>Leaderboard</h1>
-                    <p class="lead">{% if runners %}{{ club.km }} km run by the club {% if period == "month" %}in {{ month_name }}{% else %}so far{% endif %}.{% else %}Ranked by verified km.{% endif %}</p>
-                    <nav aria-label="Leaderboard period">
-                        <ul class="tabs">
-                            <li><a href="/leaderboard"{% if period == "month" %} aria-current="page"{% endif %}>{{ month_name }}</a></li>
-                            <li><a href="/leaderboard?period=all"{% if period == "all" %} aria-current="page"{% endif %}>All time</a></li>
-                        </ul>
-                    </nav>
-                </div>
-                {% if runners %}
-                <ol class="podium" aria-label="Top three runners">
-                    {% for r in runners[:3] %}
-                    <li class="podium-step podium-step--{{ loop.index }}">
-                        <span class="visually-hidden">Rank {{ loop.index }}:</span>
-                        {{ avatar(r.name, r, "podium") }}
-                        <strong class="podium-name">{{ r.name }}</strong>
-                        <span class="podium-km">{{ r.total_km }} km</span>
-                        <span class="podium-block" aria-hidden="true">{{ loop.index }}</span>
-                    </li>
-                    {% endfor %}
-                </ol>
-                {% endif %}
+        <header class="pane pane--short{% if runners %} pane--podium{% endif %}" {{ glass("penang") }}>
+            <div class="pane-text">
+                <h1>Leaderboard</h1>
+                <p class="pane-lead">{% if runners %}{{ club.km }} km run by the club {% if period == "month" %}in {{ month_name }}{% else %}so far{% endif %}.{% else %}Ranked by verified km.{% endif %}</p>
+                <nav aria-label="Leaderboard period">
+                    <ul class="tabs">
+                        <li><a href="/leaderboard"{% if period == "month" %} aria-current="page"{% endif %}>{{ month_name }}</a></li>
+                        <li><a href="/leaderboard?period=all"{% if period == "all" %} aria-current="page"{% endif %}>All time</a></li>
+                    </ul>
+                </nav>
             </div>
+            {% if runners %}
+            <ol class="podium" aria-label="Top three runners">
+                {% for r in runners[:3] %}
+                <li class="podium-step podium-step--{{ loop.index }}">
+                    <span class="visually-hidden">Rank {{ loop.index }}:</span>
+                    {{ avatar(r.name, r, "podium") }}
+                    <strong class="podium-name">{{ r.name }}</strong>
+                    <span class="podium-km">{{ r.total_km }} km</span>
+                    <span class="podium-block" aria-hidden="true">{{ loop.index }}</span>
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}
+            <figure class="pane-photo">
+                {{ photo("penang", 1080, 810, "Seven runners holding their race numbers under a giant glowing finisher medal", "(min-width: 900px) 50vw, 100vw", first=true) }}
+                {{ ribs(24) }}
+            </figure>
+            {% endif %}
         </header>
 
-        <div class="wrap page-body">
+        <div class="cloth"><div class="wrap">
             {% if runners %}
             {% set top_km = runners[0].total_km %}
-            <div class="card table-card">
                 <table>
                     <caption class="visually-hidden">Runners ranked by kilometres run {% if period == "month" %}in {{ month_name }}{% else %}in total{% endif %}</caption>
                     <thead>
@@ -52,7 +55,7 @@
                         {% for r in runners %}
                         {% set km = r.total_km %}
                         <tr{% if loop.index <= 3 %} class="rank-{{ loop.index }}"{% endif %}>
-                            <td>{% if loop.index <= 3 %}<i class="mark" aria-hidden="true"></i>{% endif %}{{ loop.index }}{% if loop.index <= 3 %}<span class="visually-hidden">, {{ ("gold", "silver", "bronze")[loop.index0] }}</span>{% endif %}</td>
+                            <td>{{ loop.index }}{% if loop.index <= 3 %}<span class="visually-hidden">, {{ ("gold", "silver", "bronze")[loop.index0] }}</span>{% endif %}</td>
                             <td>
                                 <span class="board-name">
                                     {{ avatar(r.name, r) }}
@@ -66,7 +69,6 @@
                         {% endfor %}
                     </tbody>
                 </table>
-            </div>
             {% else %}
             <div class="empty-state">
                 <h2>No km {% if period == "month" %}in {{ month_name }}{% else %}on the board{% endif %} yet</h2>
@@ -74,6 +76,6 @@
                 <a class="btn btn-primary" href="/checkin">Check in</a>
             </div>
             {% endif %}
-        </div>
+        </div></div>
     </main>
 {% endblock %}

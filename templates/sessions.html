@@ -1,25 +1,29 @@
 {% extends "base.html" %}
 {% from "_dates.html" import nice_date %}
+{% from "_photo.html" import glass, photo, ribs %}
 {% block title %}Sessions{% endblock %}
 {% block body_class %}page-sessions{% endblock %}
 {% block content %}
     <main id="main">
-        <header class="stage masthead">
-            <div class="wrap masthead-grid">
-                <div>
-                    <h1>Sessions</h1>
-                    <p class="lead">The next runs, and every run the club has held.</p>
-                </div>
+        <header class="pane pane--short" {{ glass("floodlights") }}>
+            <div class="pane-text">
+                <h1>Sessions</h1>
                 {% if sessions %}
                 <dl class="figures">
                     <div><dt>Sessions held</dt><dd>{{ sessions | length }}</dd></div>
                     <div><dt>Total check-ins</dt><dd>{{ sessions | map(attribute="attendees", default=[]) | map("length") | sum }}</dd></div>
                 </dl>
+                {% else %}
+                <p class="pane-lead">The next runs, and every run the club has held.</p>
                 {% endif %}
             </div>
+            <figure class="pane-photo">
+                {{ photo("floodlights", 810, 1080, "Two rows of runners beside the Pacemakers flag on a floodlit road", "(min-width: 900px) 50vw, 100vw", first=true) }}
+                {{ ribs(24) }}
+            </figure>
         </header>
 
-        <div class="wrap page-body">
+        <div class="cloth"><div class="wrap">
             {% if upcoming %}
             <div class="section-head"><h2>Coming up</h2></div>
             {% include "_upcoming.html" %}
@@ -30,8 +34,8 @@
                 <p>Runs are listed here once an organiser plans or opens one.</p>
             </div>
             {% elif sessions %}
-            {% if upcoming %}<div class="section-head past-head"><h2>Past runs</h2></div>{% endif %}
-            <div class="card session-list">
+            <div class="section-head"><h2>Past runs</h2></div>
+            <div class="session-list">
                 {% for s in sessions %}
                 {% set turnout = s.get('attendees', []) | length %}
                 <details class="session"{% if loop.first %} open{% endif %}>
@@ -60,6 +64,6 @@
                 {% endfor %}
             </div>
             {% endif %}
-        </div>
+        </div></div>
     </main>
 {% endblock %}

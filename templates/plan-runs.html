@@ -1,19 +1,20 @@
 {% extends "base.html" %}
+{% from "_photo.html" import glass %}
 {% block title %}Plan runs{% endblock %}
 {% block body_class %}page-plan-runs{% endblock %}
 {% block content %}
     <main id="main">
-        <header class="stage masthead masthead--admin">
-            <div class="wrap masthead-grid">
+        <header class="pane pane--strip" {{ glass("canopy") }}>
+            <div class="pane-text">
                 <h1>Plan runs</h1>
-                <p class="lead">Runners see planned runs on the home page. Check-in opens by itself 1 hour before the start.</p>
+                <p class="pane-lead">Runners see planned runs on the home page. Check-in opens by itself 1 hour before the start.</p>
             </div>
             {% include "_admin_tabs.html" %}
         </header>
 
-        <div class="wrap page-body">
+        <div class="cloth"><div class="wrap">
             {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
-            <form class="card plan-form" method="post" action="/plan-runs">
+            <form class="plan-form" method="post" action="/plan-runs">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="action" value="plan">
                 <div class="plan-grid">
@@ -44,11 +45,11 @@
                 <p class="hint">Saving a date that is already planned changes its time and place.</p>
             </form>
 
-            <div class="section-head plan-head">
+            <div class="section-head">
                 <h2>Coming up</h2>
             </div>
             {% if upcoming %}
-            <ul class="card rows">
+            <ul class="rows">
                 {% for run in upcoming %}
                 <li class="close-row">
                     <div class="row-main">
@@ -72,6 +73,6 @@
             {% else %}
             <p class="roster-empty">Nothing planned yet.</p>
             {% endif %}
-        </div>
+        </div></div>
     </main>
 {% endblock %}

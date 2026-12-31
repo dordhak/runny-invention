@@ -1,15 +1,14 @@
 {% extends "base.html" %}
 {% from "_dates.html" import nice_date %}
+{% from "_photo.html" import glass, photo, ribs %}
 {% block title %}My runs{% endblock %}
 {% block body_class %}page-my-runs{% endblock %}
 {% block content %}
     <main id="main">
-        <header class="stage masthead">
-            <div class="wrap masthead-grid">
-                <div>
-                    <h1>My runs</h1>
-                    <p class="lead">Only you can see this page.</p>
-                </div>
+        <header class="pane pane--short" {{ glass("table") }}>
+            <div class="pane-text">
+                <h1>My runs</h1>
+                <p class="pane-lead">Only you can see this page.</p>
                 <dl class="figures">
                     <div><dt>Total km</dt><dd>{{ user.total_km }}</dd></div>
                     <div><dt>Sessions</dt><dd>{{ user.session_count }}</dd></div>
@@ -17,16 +16,21 @@
                     <div><dt>Streak</dt><dd>{{ streak }}<span class="figure-of"> run{{ "" if streak == 1 else "s" }} in a row</span></dd></div>
                 </dl>
             </div>
+            <figure class="pane-photo">
+                {{ photo("table", 750, 1000, "Five club members at their table on campus, with race medals laid out and the Pacemakers banner behind them", "(min-width: 900px) 50vw, 100vw", first=true) }}
+                {{ ribs(24) }}
+            </figure>
         </header>
-        <div class="wrap page-body page-body--narrow">
+        <div class="cloth"><div class="wrap">
             {% if runs %}
-            <ul class="card rows">
+            <ul class="rows">
                 {% for run in runs %}
                 <li>
                     <div class="row-main">
                         <strong class="runner-name">{{ nice_date(run.date) }}</strong>
                         <span class="row-meta">{% if run.location %}{{ run.location }}, {% endif %}{% if run.distance %}{{ run.distance }} km{% endif %}{% if run.minutes is not none %} in {{ run.minutes }} min{% endif %}</span>
                     </div>
+                    {% if run.distance %}<span class="km-ribs" aria-hidden="true">{% for n in range(5) %}<i{% if n < run.distance %} class="on"{% endif %}></i>{% endfor %}</span>{% endif %}
                     <div class="run-badges">
                         <span class="status-badge status-badge--{{ run.status }}">{{ run.status | replace("_", " ") | capitalize }}</span>
                         {% if run.strava %}<span class="status-badge{% if strava_mock %} status-badge--pending_review{% else %} status-badge--verified{% endif %}">Strava: Verified{% if strava_mock %} (Mock){% endif %}</span>{% endif %}
@@ -41,6 +45,6 @@
                 <a class="btn btn-primary" href="/checkin">Check in</a>
             </div>
             {% endif %}
-        </div>
+        </div></div>
     </main>
 {% endblock %}

@@ -1,9 +1,9 @@
-"""Makes the web versions of the club photos on the landing page.
+"""Makes the web versions of the club photos.
 
     python make_photos.py path/to/folder
 
 The folder holds the originals, named like the PHOTOS below (canopy.jpg, night-run.jpg and so on).
-Each photo becomes a full-size and a 640 px WebP in static/photos. Photos with a glass side also get
+Each photo becomes a full-size and a 640 px WebP in static/photos. Each photo also gets
 a wide version seen through ribbed glass, which fills the rest of the screen beside the sharp photo.
 """
 import argparse
@@ -19,17 +19,17 @@ PHOTOS = {
     "canopy": ("left", 1),
     "night-run": ("right", 2.1),  # taken in the dark
     "floodlights": ("left", 1),
-    "arena": (None, 1),
-    "supper": (None, 1),
+    "arena": ("left", 1),
+    "supper": ("left", 1),
     "penang": ("left", 1),
-    "hyrox": (None, 1),
-    "bibs": (None, 1),
-    "table": (None, 1),
+    "hyrox": ("left", 1),
+    "bibs": ("left", 1),
+    "table": ("left", 1),
 }
 
 GLASS_HEIGHT = 720
 GLASS_WIDTH = 1728   # 2.4 times as wide as it is high, enough for very wide screens
-RIB = 45             # landing.css counts on this: 16 ribs to the height, and 38.4 to the width
+RIB = 45             # glass.css counts on this: 16 ribs to the height, and 38.4 to the width
 
 
 # The photo at one end, then its mirror image again and again until the picture is wide enough
@@ -67,7 +67,7 @@ def through_glass(wide, side, photo_width):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Make the landing page photos.")
+    parser = argparse.ArgumentParser(description="Make the club photos.")
     parser.add_argument("folder", type=Path)
     folder = parser.parse_args().folder
     OUTPUT.mkdir(exist_ok=True)
@@ -79,9 +79,8 @@ def main():
         for width, suffix in ((min(photo.width, MAX_WIDTH), ""), (640, "-640")):
             size = (width, round(photo.height * width / photo.width))
             photo.resize(size, Image.Resampling.LANCZOS).save(OUTPUT / f"{name}{suffix}.webp", quality=80)
-        if side:
-            glass = through_glass(widen(photo, side), side, photo.width * GLASS_HEIGHT // photo.height)
-            glass.save(OUTPUT / f"{name}-glass.webp", quality=72)
+        glass = through_glass(widen(photo, side), side, photo.width * GLASS_HEIGHT // photo.height)
+        glass.save(OUTPUT / f"{name}-glass.webp", quality=72)
         print(name, photo.size)
 
 

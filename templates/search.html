@@ -1,18 +1,19 @@
 {% extends "base.html" %}
 {% from "_dates.html" import nice_date %}
+{% from "_photo.html" import glass %}
 {% block title %}Search runner{% endblock %}
 {% block body_class %}page-admin-search{% endblock %}
 {% block content %}
     <main id="main">
-        <header class="stage masthead masthead--admin">
-            <div class="wrap masthead-grid">
+        <header class="pane pane--strip" {{ glass("canopy") }}>
+            <div class="pane-text">
                 <h1>Search runner</h1>
-                <p class="lead">Search by runner name or TP number.</p>
+                <p class="pane-lead">Search by runner name or TP number.</p>
             </div>
             {% include "_admin_tabs.html" %}
         </header>
 
-        <div class="wrap page-body page-body--narrow">
+        <div class="cloth"><div class="wrap">
             {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
 
             <form class="search-form" method="post" action="/search">
@@ -26,7 +27,7 @@
             <h2 class="results-title">{{ matches | length }} runner{{ "" if matches | length == 1 else "s" }} found</h2>
             <ul class="results">
                 {% for runner in matches %}
-                <li class="card runner-detail">
+                <li class="runner-detail">
                     <h3>{{ runner.name }}{% if runner.get('pacer', false) %} <span class="pacer-badge">[PACER]</span>{% endif %}</h3>
                     <dl>
                         <div><dt>TP number</dt><dd>{{ runner.tp_id | upper }}</dd></div>
@@ -45,6 +46,6 @@
                 {% endfor %}
             </ul>
             {% endif %}
-        </div>
+        </div></div>
     </main>
 {% endblock %}

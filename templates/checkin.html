@@ -1,87 +1,86 @@
 {% extends "base.html" %}
 {% from "_avatar.html" import avatar %}
+{% from "_photo.html" import glass, photo, ribs %}
 {% block title %}Check in{% endblock %}
 {% block body_class %}page-checkin{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='geo.js') }}" defer></script>{% endblock %}
 {% block content %}
-    <main id="main" class="split">
-        <header class="stage split-side">
-            <div>
+    <main id="main">
+        {# The glass wall behind the form goes past at the speed of the chosen pace group (glass.css) #}
+        <div class="pane pane--left pane--task" {{ glass("night-run") }}>
+            <div class="passing" aria-hidden="true"></div>
+            <div class="pane-text">
                 <h1>Check in</h1>
-                <p class="lead">Choose your pace and set today's distance.</p>
-            </div>
-        </header>
-
-        <div class="split-main checkin-main">
-            {# The same track as the home page, seen through the glass card #}
-            <div class="track" aria-hidden="true"><i></i><i></i><i></i></div>
-            <div class="checkin-card">
-                {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
-                {% if already_in %}
-                <div class="empty-state">
+                <div class="slab">
+                    {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
+                    {% if already_in %}
                     <h2>You're checked in today</h2>
                     <p>Tap finish at the venue when your run is done.</p>
                     <a class="btn btn-primary" href="/finish">Go to finish page</a>
-                </div>
-                {% elif not session_open %}
-                <div class="empty-state">
+                    {% elif not session_open %}
                     <h2>{{ closed[0] }}</h2>
                     <p>{{ closed[1] }}</p>
                     <a class="btn btn-secondary" href="/sessions">See the next runs</a>
+                    {% else %}
+                    {# Starts on the choices saved in the profile. After an error, request.form puts back what was chosen. #}
+                    <form method="post" action="/checkin" data-geo>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="lat">
+                        <input type="hidden" name="lng">
+                        <div class="who">
+                            {{ avatar(user.display_name, user) }}
+                            <p>Checking in as <strong>{{ user.display_name }}</strong></p>
+                        </div>
+
+                        <fieldset class="form-field">
+                            <legend>Pace group, in minutes per km</legend>
+                            <div class="options options--pace">
+                                {% for pace, speed in (("Fast", "5:00 to 5:30"), ("Medium", "6:00 to 6:30"), ("Slow", "7:00 to 8:00")) %}
+                                <label class="option option--tall pace-{{ pace | lower }}">
+                                    <input type="radio" name="pace_choice" value="{{ pace }}" required{% if request.form.get("pace_choice", user.default_pace_group) == pace %} checked{% endif %}>
+                                    <span><b><i class="mark" aria-hidden="true"></i>{{ pace }}</b><small>{{ speed }}</small></span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="form-field">
+                            <legend>Distance in km</legend>
+                            <div class="options options--km">
+                                {% for km in range(1, 6) %}
+                                <label class="option">
+                                    <input type="radio" name="distance" value="{{ km }}" required{% if request.form.get("distance", user.preferred_distance_km | string) == km | string %} checked{% endif %}>
+                                    <span>{{ km }}<span class="visually-hidden"> km</span></span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </fieldset>
+
+                        <button type="submit" class="btn btn-primary btn-large">Check in</button>
+                        <p class="hint" data-geo-status role="status">Your phone will ask for your location when you tap this.</p>
+                    </form>
+                    {% endif %}
                 </div>
-                {% else %}
-                {# Starts on the choices saved in the profile. After an error, request.form puts back what was chosen. #}
-                <form class="form" method="post" action="/checkin" data-geo>
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="hidden" name="lat">
-                    <input type="hidden" name="lng">
-                    <div class="who">
-                        {{ avatar(user.display_name, user) }}
-                        <p>Checking in as <strong>{{ user.display_name }}</strong></p>
-                    </div>
-
-                    <fieldset class="form-field">
-                        <legend>Pace group</legend>
-                        <div class="options options--pace">
-                            {% for pace in ("Fast", "Medium", "Slow") %}
-                            <label class="option pace-{{ pace | lower }}">
-                                <input type="radio" name="pace_choice" value="{{ pace }}" required{% if request.form.get("pace_choice", user.default_pace_group) == pace %} checked{% endif %}>
-                                <span><i class="mark" aria-hidden="true"></i>{{ pace }}</span>
-                            </label>
-                            {% endfor %}
-                        </div>
-                    </fieldset>
-
-                    <fieldset class="form-field">
-                        <legend>Distance in km</legend>
-                        <div class="options options--km">
-                            {% for km in range(1, 6) %}
-                            <label class="option">
-                                <input type="radio" name="distance" value="{{ km }}" required{% if request.form.get("distance", user.preferred_distance_km | string) == km | string %} checked{% endif %}>
-                                <span>{{ km }}<span class="visually-hidden"> km</span></span>
-                            </label>
-                            {% endfor %}
-                        </div>
-                    </fieldset>
-
-                    <button type="submit" class="btn btn-primary btn-large">Check in</button>
-                    <p class="hint" data-geo-status role="status">Your phone will ask for your location when you tap this.</p>
-                </form>
-                {% endif %}
             </div>
+            <figure class="pane-photo">
+                {{ photo("night-run", 792, 1280, "Five runners passing a stadium wall at night, two of them with both arms in the air", "(min-width: 900px) 40vw, 100vw", first=true) }}
+                {{ ribs(10) }}
+            </figure>
         </div>
 
         {% if session_open and not already_in %}
-        <dl class="stage split-notes">
-            <div>
-                <dt>Your usual choices</dt>
-                <dd>Pace and distance start on what's in your <a href="/profile">profile</a>. Changing them here is only for today.</dd>
-            </div>
-            <div>
-                <dt>Why we ask for your location</dt>
-                <dd>We only save how far you are from the venue. If you block it, you can still check in and an organiser will review your run.</dd>
-            </div>
-        </dl>
+        <div class="cloth">
+            <dl class="wrap split-notes">
+                <div>
+                    <dt>Your usual choices</dt>
+                    <dd>Pace and distance start on what's in your <a href="/profile">profile</a>. Changing them here is only for today.</dd>
+                </div>
+                <div>
+                    <dt>Why we ask for your location</dt>
+                    <dd>We only save how far you are from the venue. If you block it, you can still check in and an organiser will review your run.</dd>
+                </div>
+            </dl>
+        </div>
         {% endif %}
     </main>
 {% endblock %}

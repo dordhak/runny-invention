@@ -1,0 +1,10 @@
+{# The strip at the bottom of every page #}
+<div class="contact-end">
+    <span class="brand">{% include "_logo.html" %}Pacemakers Run Club, APU</span>
+    <ul>
+        <li><a href="/sessions">Sessions</a></li>
+        <li><a href="/leaderboard">Leaderboard</a></li>
+        <li><a href="/pace-groups">Pace groups</a></li>
+        {% if current_user %}<li><a href="https://www.instagram.com/bypacemakers/">@bypacemakers</a></li>{% else %}<li><a href="/login">Sign in</a></li>{% endif %}
+    </ul>
+</div>

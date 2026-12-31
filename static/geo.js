@@ -70,5 +70,9 @@ document.querySelectorAll("[data-elapsed]").forEach(function (clock) {
   setInterval(function () {
     const total = startSeconds + Math.floor((Date.now() - loadedAt) / 1000);
     clock.textContent = Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+    // The glass in front of the photo opens one rib every two minutes
+    document.querySelectorAll(".counting .shut").forEach(function (rib) {
+      if (Number(rib.style.getPropertyValue("--i")) < Math.floor(total / 120)) rib.classList.remove("shut");
+    });
   }, 1000);
 });

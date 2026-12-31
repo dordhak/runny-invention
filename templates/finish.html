@@ -1,29 +1,23 @@
 {% extends "base.html" %}
+{% from "_photo.html" import glass, photo, ribs %}
 {% block title %}Finish{% endblock %}
 {% block body_class %}page-finish{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='geo.js') }}" defer></script>{% endblock %}
 {% block content %}
     {% include "_checkin_toast.html" %}
-    {% if not runner_name %}
-    <main id="main" class="split">
-        <header class="stage split-side">
-            <div>
-                <h1>Finish</h1>
-                <p class="lead">Tap the button at the venue when your run is done.</p>
-            </div>
-        </header>
-        <div class="split-main">
-            {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
-            <div class="empty-state">
+    {# While someone runs, the photo is behind glass and one rib opens every two minutes. geo.js keeps opening them. #}
+    {% set running = runner_name and can_finish and elapsed is not none and not finished %}
+    <main id="main" class="pane pane--hero" {{ glass("hyrox") }}>
+        <div class="pane-text">
+            {% if not runner_name %}
+            <h1>Finish</h1>
+            <div class="slab">
+                {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
                 <h2>No run to finish</h2>
                 <p>Check in first, then come back here when you're done.</p>
                 <a class="btn btn-primary" href="/checkin">Check in</a>
             </div>
-        </div>
-    </main>
-    {% else %}
-    <main id="main" class="stage run-stage">
-        <div class="wrap run-grid">
+            {% else %}
             <div class="run-head">
                 {% if error %}<div class="banner banner--error" role="alert">{{ error }}</div>{% endif %}
                 <h1>{{ runner_name }}</h1>
@@ -37,7 +31,7 @@
             </p>
             {% endif %}
 
-            <div class="run-action">
+            <div class="slab">
                 {% if status == "verified" %}
                 <p class="run-result">Your {{ distance }}&nbsp;km counts</p>
                 <p class="run-note">Your total is {{ total_km }} km.</p>
@@ -82,10 +76,12 @@
                     {% endif %}
                 {% endif %}
             </div>
+            {% endif %}
         </div>
-
-        {# One bar is this runner: at the start line while running, over the finish line when done #}
-        <div class="solo-lane{% if finished or status == 'verified' %} solo-lane--done{% endif %}" aria-hidden="true"><i class="mark"></i></div>
+        <figure class="pane-photo counting">
+            {{ photo("hyrox", 810, 1080, "Two runners stretching the Pacemakers banner between them at the finish area", "(min-width: 900px) 48vw, 100vw", first=true) }}
+            {{ ribs(12, elapsed // 120 if running else 12) }}
+            {% if running %}<figcaption class="sill">The photo clears as you run</figcaption>{% endif %}
+        </figure>
     </main>
-    {% endif %}
 {% endblock %}

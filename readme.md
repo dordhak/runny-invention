@@ -17,6 +17,7 @@ I wanted to build a practical, real-world tool to support organizing group runs 
 - **"I'm Finished" button:** The server checks the runner's location and run time. Kilometres count only once a run is verified.
 - **Run review:** Runs with no GPS, outside the venue area or finished too quickly wait for an organizer to approve or reject them.
 - **Batch close:** Organizers can verify all pending runners in a pace group with one tap.
+- **Home page:** On a run day the photo is behind ribbed glass, and one rib opens for each runner who checks in.
 - **Pace groups:** Shows today's runners by group, with their run status and `[PACER]` tags.
 - **Leaderboard:** Ranks runners by verified kilometres, this month or all time.
 - **My runs:** Shows each runner their own history and streak, which nobody else can open.
@@ -141,10 +142,10 @@ run_club/
 ├── tests/               # Automated tests
 ├── import_to_neon.py    # One-time import from the JSON files
 ├── make_qr.py           # Makes the check-in QR code
-├── make_photos.py       # Makes the landing page photos and their glass sides
+├── make_photos.py       # Makes the club photos and their ribbed glass versions
 ├── main.py              # Command-line app
 ├── templates/           # Web pages, which all build on base.html
-├── static/              # Stylesheets, fonts, photos and small scripts
+├── static/              # Fonts, photos, small scripts, and the stylesheets: style.css, glass.css (the look every page shares), landing.css
 ├── runners_list.json    # Command-line runner records (ignored by Git)
 ├── sessions_list.json   # Command-line session records (ignored by Git)
 ├── .env.example         # Settings to copy into .env

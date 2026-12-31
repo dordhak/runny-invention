@@ -3,7 +3,13 @@
 <img src="{{ url_for('static', filename='photos/' ~ name ~ '.webp') }}" srcset="{{ url_for('static', filename='photos/' ~ name ~ '-640.webp') }} 640w, {{ url_for('static', filename='photos/' ~ name ~ '.webp') }} {{ width }}w" sizes="{{ sizes }}" width="{{ width }}" height="{{ height }}" alt="{{ alt }}" {% if first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
 {%- endmacro %}
 
-{# The glass in front of a photo, one <i> for each rib. count is the photo's width in ribs, and 16 ribs are as wide as the photo is high. #}
-{% macro ribs(count) -%}
-<span class="ribs" style="--count: {{ count }}" aria-hidden="true">{% for i in range(count) %}<i style="--i: {{ i }}"></i>{% endfor %}</span>
+{# The same photo seen through ribbed glass, as the background of a pane. Use it as a style attribute. #}
+{% macro glass(name) -%}
+style="--glass: url('{{ url_for('static', filename='photos/' ~ name ~ '-glass.webp') }}')"
+{%- endmacro %}
+
+{# The glass in front of a photo, one <i> for each rib. count is the photo's width in ribs, and 16 ribs are as wide as the photo is high.
+   Give open to keep the rest shut: the home page opens one for each runner, the finish page one for every two minutes. #}
+{% macro ribs(count, open=none) -%}
+<span class="ribs" style="--count: {{ count }}" aria-hidden="true">{% for i in range(count) %}<i{% if open is not none and i >= open %} class="shut"{% endif %} style="--i: {{ i }}"></i>{% endfor %}</span>
 {%- endmacro %}

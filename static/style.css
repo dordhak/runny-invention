@@ -8,6 +8,15 @@
   src: url("fonts/bricolage-grotesque-latin.woff2") format("woff2");
 }
 
+/* The heavy slanted letters on the club flag. For the club's name and the landing page headlines. */
+@font-face {
+  font-family: "Rethink Sans";
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+  src: url("fonts/rethink-sans-extrabold-italic-latin.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark;
 
@@ -20,7 +29,7 @@
   --text: #f3f5f7;
   --muted: #94a0b2;
 
-  /* Brushed silver: buttons, selected options, the logo bar */
+  /* Brushed silver: buttons, selected options */
   --silver: #d4dae2;
   --silver-hi: #eef1f4;
   --on-silver: #0e1013;
@@ -197,7 +206,7 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
   text-wrap: pretty;
 }
 
-/* One slanted bar, taken from the logo */
+/* One slanted bar is one runner */
 .mark {
   display: inline-block;
   flex: none;
@@ -227,20 +236,15 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-family: "Rethink Sans", "Bricolage Grotesque", Arial, sans-serif;
+  font-size: 1.375rem;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.035em;
   text-decoration: none;
 }
 
-.brand::before {
-  content: "";
-  width: 7px;
-  height: 24px;
-  transform: skewX(-14deg);
-  border-radius: 1px;
-  background: var(--silver);
-}
+.logo { display: block; flex: none; width: auto; height: 26px; }
 
 .menu-button,
 .sub-button {
@@ -422,7 +426,6 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
 .state-dot--open { border-color: var(--accent); background: var(--accent); }
 
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 28px; }
-.actions--stack { grid-template-columns: 1fr; }
 
 .lanes { position: relative; padding: 0 0 var(--apron) var(--gutter); }
 

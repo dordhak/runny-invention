@@ -179,6 +179,26 @@ class SignIn(Case):
         for url in ("/", "/leaderboard", "/pace-groups", "/sessions", "/login"):
             self.assertEqual(Browser().get(url).status_code, 200, url)
 
+    def test_visitors_see_the_landing_page_and_members_see_home(self):
+        visitor = Browser()
+        landing = visitor.text("/")
+        self.assertIn("page-landing", landing)
+        self.assertIn('href="/auth/google"', landing)
+        photos = set(re.findall(r'src="/static/(photos/[^"]+)"', landing))
+        self.assertEqual(len(photos), 9)
+        # Every photo, icon and stylesheet the public pages ask for is really there
+        for page in (landing, visitor.text("/login")):
+            for file in set(re.findall(r"/static/([\w./-]+)", page)):
+                self.assertTrue((ROOT / "static" / file).is_file(), file)
+
+        ana = member(1)
+        home = ana.text("/")
+        self.assertIn("page-home", home)
+        self.assertNotIn('href="/auth/google"', home)
+        self.assertNotIn("photos/", home)
+        ana.post("/logout")
+        self.assertIn("page-landing", ana.text("/"))
+
     def test_first_login_goes_through_onboarding_then_to_the_page_they_wanted(self):
         ana = Browser()
         ana.get("/checkin")
@@ -712,6 +732,17 @@ class Planning(Case):
         self.assertEqual((streak(ana), streak(ben)), (3, 1))
         self.clock("2027-01-15", "09:00")
         self.assertEqual((streak(ana), streak(ben)), (0, 0))
+
+    def test_landing_page_counts_new_runs_on_top_of_the_old_ones(self):
+        def totals():
+            page = Browser().text("/")
+            return re.search(r'total-number">([\d,]+)<', page)[1], re.search(r"<strong>([\d,]+)\+ km", page)[1]
+
+        self.assertEqual(totals(), ("81", "415"))
+        self.three_runs()  # 24 and 31 December are already part of the 81, so only 7 January is new
+        self.assertEqual(totals(), ("82", "420"))
+        sql("UPDATE sessions SET cancelled = TRUE WHERE date = '2027-01-07'")
+        self.assertEqual(totals(), ("81", "415"))
 
     def test_the_site_opens_before_the_update_is_applied(self):
         sql("ALTER TABLE sessions DROP COLUMN start_time, DROP COLUMN cancelled")

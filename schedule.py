@@ -8,6 +8,13 @@ from club import DEFAULT_GEOFENCE_M, now, today_iso
 OPENS_BEFORE = timedelta(hours=1)
 REPEAT_WEEKS = (1, 2, 4, 8)
 
+# The club ran for a long time before the website, so the landing page starts from these totals
+# and adds every run held after COUNTED_TO. 81 runs of 5 km, and at least two of them were 10 km.
+RUNS_SO_FAR = 81
+KM_SO_FAR = 415
+COUNTED_TO = "2026-12-31"
+USUAL_KM = 5
+
 
 # 18:00 becomes 6:00 pm. The space can't break, so "pm" never ends up alone on the next line.
 def nice_time(moment):
@@ -47,6 +54,12 @@ def was_held(club_session):
     if club_session.get("cancelled"):
         return False
     return club_session["date"] < today_iso() or checkin_open(club_session) or bool(club_session["attendees"])
+
+
+# How many runs the club has held and how far they went, for the landing page
+def club_totals(sessions):
+    new_runs = sum(1 for s in sessions if s["date"] > COUNTED_TO and was_held(s))
+    return {"runs": RUNS_SO_FAR + new_runs, "km": KM_SO_FAR + new_runs * USUAL_KM}
 
 
 # What pages may show about a run. Only the venue's location is in here, never a runner's.

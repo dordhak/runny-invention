@@ -1,0 +1,13 @@
+{# Today's run or the next one. Used on the landing and home pages, needs session_open, venue, upcoming, next_run and today_label #}
+<p class="session-state">
+    <span class="state-dot{% if session_open %} state-dot--open{% endif %}" aria-hidden="true"></span>
+    {% if session_open %}
+    <span><strong>{{ today_label }}</strong> <span>Check-in is open{% if venue %} at {{ venue }}{% endif %}</span></span>
+    {% elif upcoming and upcoming[0].cancelled %}
+    <span><strong>{{ upcoming[0].day }} is cancelled</strong> <span>{% if next_run %}Next run: {{ next_run.day }}{% if next_run.time %}, {{ next_run.time }}{% endif %} at {{ next_run.location }}{% else %}The next run isn't planned yet{% endif %}</span></span>
+    {% elif next_run %}
+    <span><strong>Next run: {{ next_run.day }}{% if next_run.time %}, {{ next_run.time }}{% endif %}</strong> <span>{{ next_run.location }}, {{ next_run.when }}{% if next_run.when == "today" and next_run.opens %}. Check-in opens at {{ next_run.opens }}{% endif %}</span></span>
+    {% else %}
+    <span><strong>{{ today_label }}</strong> <span>The next run isn't planned yet</span></span>
+    {% endif %}
+</p>

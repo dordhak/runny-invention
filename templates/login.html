@@ -1,18 +1,25 @@
 {% extends "base.html" %}
+{% from "_flashes.html" import flashes %}
+{% from "_photo.html" import photo, ribs %}
 {% block title %}Sign in{% endblock %}
 {% block body_class %}page-login{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">{% endblock %}
+{% block notices %}{% endblock %}
 {% block content %}
-    <main id="main" class="split">
-        <header class="stage split-side">
-            <div>
-                <h1>Sign in</h1>
-                <p class="lead">One account for check-in, your runs and your km.</p>
+    <main id="main" class="pane pane--hero" style="--glass: url('{{ url_for('static', filename='photos/floodlights-glass.webp') }}')">
+        <div class="pane-text">
+            <h1>Sign in</h1>
+            <p class="pane-lead">One account for check-in, your runs and your km.</p>
+            <div class="slab">
+                {{ flashes() }}
+                {% include "_google_button.html" %}
+                <p class="slab-note">New here? Signing in creates your account, then asks for your TP number.</p>
+                <p class="slab-note">Google shares your name, email address and photo with the club. Your email is never shown to other runners.</p>
             </div>
-        </header>
-        <div class="split-main">
-            {% include "_google_button.html" %}
-            <p class="form-foot">Google shares your name, email address and photo with the club. Your email is never shown to other runners.</p>
-            <p class="form-foot">New here? Signing in creates your account, then asks for your TP number.</p>
         </div>
+        <figure class="pane-photo">
+            {{ photo("floodlights", 810, 1080, "Two rows of runners beside the Pacemakers flag on a floodlit road", "(min-width: 900px) 48vw, 100vw", first=true) }}
+            {{ ribs(12) }}
+        </figure>
     </main>
 {% endblock %}

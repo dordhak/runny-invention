@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_loading.html" import loading_label %}
 {% from "_photo.html" import glass, photo, ribs %}
 {% block title %}Finish{% endblock %}
 {% block body_class %}page-finish{% endblock %}
@@ -57,7 +58,7 @@
                                 {% endfor %}
                             </div>
                         </fieldset>
-                        <button type="submit" class="btn btn-primary btn-finish">I'm finished</button>
+                        <button type="submit" class="btn btn-primary btn-finish t-loading-btn">{% call loading_label() %}I'm finished{% endcall %}</button>
                         <p class="hint" data-geo-status role="status">You can only finish once, so tap this when you are done and back at the venue.</p>
                     </form>
                     {% else %}

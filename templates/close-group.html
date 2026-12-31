@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_dates.html" import nice_date %}
+{% from "_loading.html" import loading_label %}
 {% from "_photo.html" import glass %}
 {% block title %}Close group{% endblock %}
 {% block body_class %}page-close-group{% endblock %}
@@ -71,7 +72,7 @@
                                     <input type="text" id="lng" name="lng" value="{{ form_values.get('lng') if form_values.get('lng') is not none else '' }}">
                                 </div>
                             </div>
-                            <button type="button" class="btn btn-secondary" data-geo-fill>Use my current location</button>
+                            <button type="button" class="btn btn-secondary t-loading-btn" data-geo-fill>{% call loading_label(check=true) %}Use my current location{% endcall %}</button>
                             <p class="hint" data-geo-status role="status">Stand at the venue when you use this.</p>
                         </div>
                     </div>

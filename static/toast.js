@@ -9,8 +9,10 @@
 
   function close() {
     clearTimeout(timer);
-    toast.classList.add("toast--leaving");
-    setTimeout(function () { toast.remove(); }, 160);
+    toast.classList.remove("is-open");
+    // Wait for the fade in style.css
+    const fade = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--toast-close")) || 250;
+    setTimeout(function () { toast.remove(); }, fade);
   }
   function startTimer() {
     clearTimeout(timer);
@@ -28,6 +30,8 @@
   // Screen readers only announce what is added after the live region is on the page
   setTimeout(function () {
     region.append(toast);
+    void toast.offsetWidth; // draws it once in its starting place, so it has somewhere to move from
+    toast.classList.add("is-open");
     startTimer();
   }, 100);
 })();

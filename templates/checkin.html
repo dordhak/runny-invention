@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_avatar.html" import avatar %}
+{% from "_loading.html" import loading_label %}
 {% from "_photo.html" import glass, photo, ribs %}
 {% block title %}Check in{% endblock %}
 {% block body_class %}page-checkin{% endblock %}
@@ -56,7 +57,7 @@
                             </div>
                         </fieldset>
 
-                        <button type="submit" class="btn btn-primary btn-large">Check in</button>
+                        <button type="submit" class="btn btn-primary btn-large t-loading-btn">{% call loading_label() %}Check in{% endcall %}</button>
                         <p class="hint" data-geo-status role="status">Your phone will ask for your location when you tap this.</p>
                     </form>
                     {% endif %}

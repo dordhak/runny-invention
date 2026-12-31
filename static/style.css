@@ -68,6 +68,33 @@
   --header: 64px;
   --gutter: 20px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Timings from the transitions-dev skill (transitions.dev). Things arrive a little slower than they leave. */
+  --press-dur: 80ms;
+  --press-release: 150ms;
+  --press-hover-in: 120ms;
+  --press-hover-out: 200ms;
+  --press-scale: 0.97;
+  --dropdown-open-dur: 250ms;
+  --dropdown-close-dur: 150ms;
+  --dropdown-pre-scale: 0.97;
+  --dropdown-closing-scale: 0.99;
+  --tabs-dur: 250ms;
+  --toast-open: 350ms;
+  --toast-close: 250ms; /* toast.js reads this one too */
+  --toast-distance: 16px;
+  --toast-blur: 2px;
+  --toast-scale: 0.97;
+  --check-dur: 500ms;
+  --check-rotate-from: 80deg;
+  --check-y-amount: 12px;
+  --check-blur-from: 4px;
+  --shake-distance: 6px;
+  --shake-overshoot: 4px;
+  --loading-btn-swap: 200ms;
+  --loading-btn-blur: 2px;
+  --loading-btn-scale-from: 0.6;
+  --loading-btn-spin: 700ms;
 }
 
 *,
@@ -248,6 +275,33 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
 
 .site-nav::backdrop { background: rgba(6, 7, 8, 0.6); }
 
+/* Menus grow out of the button that opens them. "display" and "overlay" wait, so they can also be seen leaving. */
+.site-nav,
+.site-nav::backdrop,
+.sub-nav {
+  transform-origin: top right;
+  transition:
+    scale var(--dropdown-close-dur) var(--ease),
+    opacity var(--dropdown-close-dur) var(--ease),
+    overlay var(--dropdown-close-dur) allow-discrete,
+    display var(--dropdown-close-dur) allow-discrete;
+}
+
+.site-nav:popover-open,
+.site-nav:popover-open::backdrop,
+.sub-nav:popover-open { transition-duration: var(--dropdown-open-dur); }
+
+@starting-style {
+  .site-nav:popover-open,
+  .sub-nav:popover-open { scale: var(--dropdown-pre-scale); opacity: 0; }
+  .site-nav:popover-open::backdrop { opacity: 0; }
+}
+
+@media (max-width: 899.98px) {
+  .site-nav:not(:popover-open) { scale: var(--dropdown-closing-scale); opacity: 0; pointer-events: none; }
+  .site-nav:not(:popover-open)::backdrop { opacity: 0; }
+}
+
 .sub-nav {
   position: static;
   display: block;
@@ -309,21 +363,65 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 150ms var(--ease);
+  transition: scale var(--press-release) var(--ease), background-color var(--press-hover-out) ease, border-color var(--press-hover-out) ease;
 }
 
-.btn:hover { background: var(--silver-hi); }
-.btn:active { transform: scale(0.98); }
 .btn:disabled { opacity: 0.6; cursor: wait; }
 
 .btn-secondary { border-color: var(--field); background: transparent; box-shadow: none; color: var(--text); }
-.btn-secondary:hover { border-color: var(--silver); background: var(--surface-2); }
 
 .btn-danger { border-color: var(--error-line); background: transparent; box-shadow: none; color: var(--error); }
-.btn-danger:hover { border-color: var(--error); background: var(--error-bg); }
+
+/* Only for a mouse: on a phone the hover colour would stay on after a tap */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { background: var(--silver-hi); transition-duration: var(--press-release), var(--press-hover-in), var(--press-hover-in); }
+  .btn-secondary:hover { border-color: var(--silver); background: var(--surface-2); }
+  .btn-danger:hover { border-color: var(--error); background: var(--error-bg); }
+}
+
+/* Dips quickly under the finger and comes back a little slower */
+.btn:active:not(:disabled) { scale: var(--press-scale); transition-duration: var(--press-dur), var(--press-hover-in), var(--press-hover-in); }
 
 .btn-small { min-height: 44px; padding: 8px 16px; font-size: 0.9375rem; }
 .btn-large { width: 100%; min-height: 56px; font-size: 1.125rem; }
+
+/* A button that waits for the phone's location: its words turn into a spinner, then a check (_loading.html and geo.js).
+   The words keep their place, so the button never changes size. */
+.t-loading-btn { position: relative; }
+.t-loading-btn[aria-busy="true"] { opacity: 1; cursor: progress; }
+
+.t-loading-btn-label,
+.t-loading-btn-icon {
+  transition:
+    opacity var(--loading-btn-swap) ease-in-out,
+    scale var(--loading-btn-swap) ease-in-out,
+    filter var(--loading-btn-swap) ease-in-out;
+}
+
+.t-loading-btn-icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  scale: var(--loading-btn-scale-from);
+  filter: blur(var(--loading-btn-blur));
+}
+
+.t-loading-btn-icon svg { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.t-loading-btn[data-state="loading"] .t-loading-btn-label,
+.t-loading-btn[data-state="done"] .t-loading-btn-label {
+  opacity: 0;
+  scale: var(--loading-btn-scale-from);
+  filter: blur(var(--loading-btn-blur));
+}
+
+.t-loading-btn[data-state="loading"] .t-loading-btn-spin,
+.t-loading-btn[data-state="done"] .t-loading-btn-done { opacity: 1; scale: 1; filter: blur(0); }
+
+.t-loading-btn[data-state="loading"] .t-loading-btn-spin svg { animation: t-loading-btn-spin var(--loading-btn-spin) linear infinite; }
+@keyframes t-loading-btn-spin { to { rotate: 360deg; } }
 
 .text-link {
   display: inline-flex;
@@ -497,6 +595,20 @@ select { padding: 0 12px; }
 }
 
 .banner--error { border-color: var(--error-line); background: var(--error-bg); color: var(--error); }
+/* Something was wrong: the message shakes once when the page opens, and a field does when you jump to it from the message */
+@media (prefers-reduced-motion: no-preference) {
+  .banner--error { animation: t-input-shake 280ms linear 200ms; }
+  [aria-invalid="true"]:target { animation: t-input-shake 280ms linear; }
+
+  @keyframes t-input-shake {
+    0% { transform: translateX(0); animation-timing-function: var(--ease); }
+    28.57% { transform: translateX(var(--shake-distance)); animation-timing-function: var(--ease); }
+    57.14% { transform: translateX(calc(var(--shake-distance) * -1)); animation-timing-function: var(--ease); }
+    78.57% { transform: translateX(var(--shake-overshoot)); animation-timing-function: var(--ease); }
+    100% { transform: translateX(0); }
+  }
+}
+
 .banner--message { border-color: rgba(52, 211, 153, 0.3); background: var(--accent-bg); color: var(--accent); }
 .banner--review { border-color: var(--review-line); background: var(--review-bg); color: var(--review); }
 .notices { padding-top: 16px; }
@@ -661,8 +773,9 @@ details[open] > summary::after { background-size: 100% 2px, 2px 0; }
 .tabs a {
   display: flex;
   align-items: center;
+  position: relative;
   min-height: 48px;
-  border-bottom: 3px solid transparent;
+  padding-bottom: 3px;
   color: var(--muted);
   font-size: 0.9375rem;
   font-weight: 500;
@@ -671,7 +784,21 @@ details[open] > summary::after { background-size: 100% 2px, 2px 0; }
 }
 
 .tabs a:hover { color: var(--text); }
-.tabs a[aria-current="page"] { border-bottom-color: var(--accent); color: var(--text); }
+.tabs a[aria-current="page"] { color: var(--text); }
+
+/* Slides to the tab you pick. The two sets of tabs have their own name, so it never flies from one page's to the other's. */
+.tabs a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--accent);
+  view-transition-name: admin-tab-line;
+}
+
+.page-leaderboard .tabs a[aria-current="page"]::after { view-transition-name: board-tab-line; }
 
 .roster + .roster { margin-top: 56px; }
 .roster-empty { color: var(--muted); font-size: 1.125rem; }
@@ -721,14 +848,27 @@ details[open] > summary::after { background-size: 100% 2px, 2px 0; }
   padding: 16px 8px 16px 16px;
   border-radius: var(--radius-lg);
   pointer-events: auto;
-  animation: toast-in 240ms ease-out backwards;
-  transition: opacity 150ms ease-out;
+  opacity: 0;
+  transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
+  filter: blur(var(--toast-blur));
+  transition: opacity var(--toast-close) var(--ease), transform var(--toast-close) var(--ease), filter var(--toast-close) var(--ease);
 }
 
-.toast--leaving { opacity: 0; }
+.toast.is-open { opacity: 1; transform: none; filter: none; transition-duration: var(--toast-open); }
 .toast svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .toast-check { color: var(--accent); stroke-width: 2.5; }
-.toast-check path { stroke-dasharray: 1; animation: check-draw 180ms ease-out 140ms backwards; }
+.toast-check path { stroke-dasharray: 1; }
+
+/* The check turns upright, lands and draws itself */
+.toast.is-open .toast-check {
+  animation:
+    t-check-fade var(--check-dur) var(--ease) 120ms backwards,
+    t-check-rotate var(--check-dur) var(--ease) 120ms backwards,
+    t-check-blur var(--check-dur) var(--ease) 120ms backwards,
+    t-check-bob var(--check-dur) cubic-bezier(0.34, 1.35, 0.64, 1) 120ms backwards;
+}
+
+.toast.is-open .toast-check path { animation: t-check-draw var(--check-dur) var(--ease) 200ms backwards; }
 .toast-text { min-width: 0; line-height: 24px; overflow-wrap: anywhere; }
 .toast-meta { display: flex; align-items: baseline; gap: 8px; color: var(--silver); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .toast .mark { width: 5px; height: 12px; }
@@ -841,8 +981,11 @@ input[type="file"]::file-selector-button {
 .strava-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .strava-list-title { margin-top: 24px; font-size: 1rem; }
 
-@keyframes toast-in { from { opacity: 0; transform: scale(0.94); } }
-@keyframes check-draw { from { stroke-dashoffset: 1; } }
+@keyframes t-check-fade { from { opacity: 0; } }
+@keyframes t-check-rotate { from { transform: rotate(var(--check-rotate-from)); } }
+@keyframes t-check-blur { from { filter: blur(var(--check-blur-from)); } }
+@keyframes t-check-bob { from { translate: 0 var(--check-y-amount); } }
+@keyframes t-check-draw { from { stroke-dashoffset: 1; } }
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes bar-grows { from { transform: scaleX(0); } }
@@ -850,6 +993,7 @@ input[type="file"]::file-selector-button {
 }
 
 @media (min-width: 700px) {
+  :root { --toast-distance: -16px; } /* up here it comes down from the header */
   .toast-region { top: calc(var(--header) + 16px); bottom: auto; left: auto; width: 400px; }
 
   :root { --gutter: 32px; }
@@ -956,20 +1100,24 @@ input[type="file"]::file-selector-button {
     transform: rotate(45deg);
   }
 
-  .sub-nav:popover-open {
-    position: fixed;
-    inset: calc(var(--header) - 4px) var(--gutter) auto auto;
-    display: block;
-    width: 200px;
-    margin: 0;
-    padding: 8px;
-    border: 0;
-    border-radius: var(--radius-md);
-    background: var(--surface);
+  /* These stay on while the menu closes, so it fades out where it was */
+  @supports selector(:popover-open) {
+    .sub-nav {
+      position: fixed;
+      inset: calc(var(--header) - 4px) var(--gutter) auto auto;
+      display: block;
+      width: 200px;
+      margin: 0;
+      padding: 8px;
+      border: 0;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+    }
+
+    #admin-nav { right: calc(var(--gutter) + 52px); }
+    .sub-nav:not(:popover-open) { scale: var(--dropdown-closing-scale); opacity: 0; pointer-events: none; }
   }
 
-  #admin-nav:popover-open { right: calc(var(--gutter) + 52px); }
-  .sub-nav:popover-open { flex-direction: column; }
   .sub-button--account { margin-left: 8px; margin-right: 0; padding: 0; }
   .sub-button--account::after { display: none; }
   .sub-button--account.is-current::before { right: 0; left: 0; }
@@ -995,6 +1143,8 @@ input[type="file"]::file-selector-button {
   @view-transition { navigation: auto; }
   ::view-transition-group(root) { animation-duration: 180ms; }
   ::view-transition-group(nav-line) { animation-duration: 320ms; animation-timing-function: var(--ease); }
+  ::view-transition-group(admin-tab-line),
+  ::view-transition-group(board-tab-line) { animation-duration: var(--tabs-dur); animation-timing-function: var(--ease); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1002,4 +1152,10 @@ input[type="file"]::file-selector-button {
     animation: none !important;
     transition: none !important;
   }
+
+  .btn:active:not(:disabled) { scale: none; }
+  .t-loading-btn .t-loading-btn-label,
+  .t-loading-btn .t-loading-btn-icon { scale: none !important; filter: none !important; }
+  /* The spinner is the only sign that the button is still working, so it keeps turning */
+  .t-loading-btn[data-state="loading"] .t-loading-btn-spin svg { animation: t-loading-btn-spin var(--loading-btn-spin) linear infinite !important; }
 }

@@ -19,7 +19,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='glass.css') }}">
     {% block scripts %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+{# iPhones only show a button being pressed when the page listens for touches #}
+<body class="{% block body_class %}{% endblock %}" ontouchstart="">
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
         <a class="brand" href="/">{% include "_logo.html" %}Pacemakers</a>

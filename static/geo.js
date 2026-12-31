@@ -19,14 +19,46 @@ function getLocation(done) {
   );
 }
 
+// Turns a button's words into a spinner while it waits. The spinner only shows after 300 ms, so a quick answer
+// doesn't make it flash, and then it stays for at least 500 ms. If it worked, a check shows before the words come back.
+function waitingButton(button) {
+  let timer;
+  let shownAt = 0;
+  return {
+    start: function () {
+      clearTimeout(timer);
+      shownAt = 0;
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      button.dataset.state = "idle";
+      timer = setTimeout(function () {
+        button.dataset.state = "loading";
+        shownAt = performance.now();
+      }, 300);
+    },
+    stop: function (worked, done) {
+      clearTimeout(timer);
+      const left = shownAt ? Math.max(0, 500 - (performance.now() - shownAt)) : 0;
+      timer = setTimeout(function () {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+        button.dataset.state = worked ? "done" : "idle";
+        if (worked) timer = setTimeout(function () { button.dataset.state = "idle"; }, 1100);
+        if (done) done();
+      }, left);
+    },
+  };
+}
+
 // Check-in and finish: get the location, then send the form even if there isn't one
 document.querySelectorAll("form[data-geo]").forEach(function (form) {
   const button = form.querySelector("button[type=submit]");
+  const waiting = waitingButton(button);
   const status = form.querySelector("[data-geo-status]");
   form.addEventListener("submit", function (event) {
     event.preventDefault();
     if (button.disabled) return;
-    button.disabled = true;
+    waiting.start(); // it keeps turning until the next page is here
     status.textContent = "Checking your location...";
     getLocation(function (coords) {
       form.elements.lat.value = coords ? coords.latitude : "";
@@ -34,10 +66,10 @@ document.querySelectorAll("form[data-geo]").forEach(function (form) {
       form.submit();
     });
   });
-  // The Back button can restore the page with the button still disabled
+  // The Back button can restore the page with the button still waiting
   window.addEventListener("pageshow", function (event) {
     if (event.persisted) {
-      button.disabled = false;
+      waiting.stop(false);
       status.textContent = "";
     }
   });
@@ -46,19 +78,21 @@ document.querySelectorAll("form[data-geo]").forEach(function (form) {
 // Admin venue form: fill in the boxes, but don't send anything
 document.querySelectorAll("[data-geo-fill]").forEach(function (button) {
   const form = button.form;
+  const waiting = waitingButton(button);
   const status = form.querySelector("[data-geo-status]");
   button.addEventListener("click", function () {
-    button.disabled = true;
+    waiting.start();
     status.textContent = "Checking your location...";
     getLocation(function (coords) {
-      button.disabled = false;
-      if (!coords) {
-        status.textContent = "Location isn't available. Type the coordinates instead.";
-        return;
-      }
-      form.elements.lat.value = coords.latitude.toFixed(6);
-      form.elements.lng.value = coords.longitude.toFixed(6);
-      status.textContent = "Location added, accurate to about " + Math.round(coords.accuracy) + " m. Save to use it.";
+      waiting.stop(Boolean(coords), function () {
+        if (!coords) {
+          status.textContent = "Location isn't available. Type the coordinates instead.";
+          return;
+        }
+        form.elements.lat.value = coords.latitude.toFixed(6);
+        form.elements.lng.value = coords.longitude.toFixed(6);
+        status.textContent = "Location added, accurate to about " + Math.round(coords.accuracy) + " m. Save to use it.";
+      });
     });
   });
 });

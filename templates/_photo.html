@@ -1,0 +1,9 @@
+{# One club photo from static/photos, made by make_photos.py. Phones get the 640 px version. #}
+{% macro photo(name, width, height, alt, sizes="100vw", first=false) -%}
+<img src="{{ url_for('static', filename='photos/' ~ name ~ '.webp') }}" srcset="{{ url_for('static', filename='photos/' ~ name ~ '-640.webp') }} 640w, {{ url_for('static', filename='photos/' ~ name ~ '.webp') }} {{ width }}w" sizes="{{ sizes }}" width="{{ width }}" height="{{ height }}" alt="{{ alt }}" {% if first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+{%- endmacro %}
+
+{# The glass in front of a photo, one <i> for each rib. count is the photo's width in ribs, and 16 ribs are as wide as the photo is high. #}
+{% macro ribs(count) -%}
+<span class="ribs" style="--count: {{ count }}" aria-hidden="true">{% for i in range(count) %}<i style="--i: {{ i }}"></i>{% endfor %}</span>
+{%- endmacro %}

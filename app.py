@@ -63,31 +63,35 @@ FLAG_LABELS = {
 ## when someone vists that URL, FLask will automatically run home()
 @app.route("/")
 def home():
-    runners = load_runner()
     sessions = load_sessions()
     club_session = find_session(sessions, today_iso())
     session_open = schedule.checkin_open(club_session)
     upcoming = schedule.coming_up(sessions)
-    groups = todays_groups(runners)
+    # Both pages show the next run
+    next_runs = {
+        "session_open": session_open,
+        "venue": (club_session or {}).get("location"),
+        "upcoming": upcoming[:3],
+        "next_run": next((run for run in upcoming if not run["cancelled"]), None),
+        "today_label": f"{now():%A} {now().day} {now():%B}",
+    }
+    # Visitors see the photos and the Google button. Signing in brings them back here, to the home page.
+    if current_user() is None:
+        return render_template("landing.html", **next_runs)
+
+    runners = load_runner()
     return render_template(
         "index.html",
         total_runners=len(runners),
         # Only the numbers go to the page, never names or TP numbers
-        pace_counts={pace: len(group) for pace, group in groups.items()},
-        session_open=session_open,
-        venue=(club_session or {}).get("location"),
-        upcoming=upcoming[:3],
-        next_run=next((run for run in upcoming if not run["cancelled"]), None),
+        pace_counts={pace: len(group) for pace, group in todays_groups(runners).items()},
         step=next_step(runners, session_open),
-        today_label=f"{now():%A} {now().day} {now():%B}",
+        **next_runs,
     )
 
-# What the main button on the home page should do for this visitor
+# What the main button on the home page should do for this member
 def next_step(runners, session_open):
-    user = current_user()
-    if user is None:
-        return "sign_in"
-    if not user["profile_completed"]:
+    if not current_user()["profile_completed"]:
         return "profile"
     runner, day = current_run(runners)
     if runner is not None:

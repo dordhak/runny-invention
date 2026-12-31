@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "_flashes.html" import flashes %}
+{% from "_photo.html" import photo, ribs %}
+{% block title %}Run with us{% endblock %}
+{% block body_class %}page-landing{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">{% endblock %}
+{% block notices %}{% endblock %}
+{% block content %}
+    <main id="main">
+        {# A pane is one sharp photo that runs off the screen. The rest of the screen is that photo through ribbed glass. #}
+        <section class="pane pane--hero" style="--glass: url('{{ url_for('static', filename='photos/canopy-glass.webp') }}')" aria-labelledby="landing-title">
+            <div class="pane-text">
+                <h1 id="landing-title">Run with the Pacemakers</h1>
+                <p class="pane-lead">The running club at APU. Come for 1 to 5&nbsp;km at your own pace, and stay for the photo with the flag.</p>
+                <div class="slab">
+                    {{ flashes() }}
+                    {% include "_session_state.html" %}
+                    {% include "_google_button.html" %}
+                    <p class="slab-note">New here? Signing in creates your account.</p>
+                </div>
+            </div>
+            <figure class="pane-photo">
+                {{ photo("canopy", 1200, 1600, "About thirty runners packed around the Pacemakers flag at night, under a long slatted canopy", "(min-width: 900px) 48vw, 100vw", first=true) }}
+                {{ ribs(12) }}
+            </figure>
+        </section>
+
+        <section class="pane pane--left" style="--glass: url('{{ url_for('static', filename='photos/night-run-glass.webp') }}')" aria-labelledby="pace-title">
+            <div class="pane-text">
+                <h2 id="pace-title">Pick a pace and go</h2>
+                <dl class="paces">
+                    <div><dt>Fast</dt><dd>5:00 to 5:30</dd></div>
+                    <div><dt>Medium</dt><dd>6:00 to 6:30</dd></div>
+                    <div><dt>Slow</dt><dd>7:00 to 8:00</dd></div>
+                </dl>
+                <p class="pane-lead">Minutes per km. You choose again every time you check in, so one slow week doesn't matter.</p>
+            </div>
+            <figure class="pane-photo">
+                {{ photo("night-run", 792, 1280, "Five runners passing a stadium wall at night, two of them with both arms in the air", "(min-width: 900px) 40vw, 100vw") }}
+                {{ ribs(10) }}
+            </figure>
+        </section>
+
+        <section class="duo" aria-labelledby="photo-title">
+            <h2 class="sky" id="photo-title">Nobody leaves before the photo</h2>
+            <figure>
+                {{ photo("floodlights", 810, 1080, "Two rows of runners beside the Pacemakers flag on a floodlit road", "(min-width: 700px) 50vw, 100vw") }}
+                <figcaption class="sill">After a night run</figcaption>
+            </figure>
+            <figure>
+                {{ photo("arena", 810, 1080, "A selfie from above with nineteen smiling runners and the orange arena sign behind them", "(min-width: 700px) 50vw, 100vw") }}
+                <figcaption class="sill">Outside the arena</figcaption>
+            </figure>
+        </section>
+
+        <section class="full" aria-labelledby="supper-title">
+            <h2 class="sky" id="supper-title">Then we eat</h2>
+            <figure>
+                {{ photo("supper", 1800, 1350, "Runners flexing their arms around an outdoor supper table at night") }}
+            </figure>
+        </section>
+
+        <section aria-labelledby="race-title">
+            <div class="pane pane--wide" style="--glass: url('{{ url_for('static', filename='photos/penang-glass.webp') }}')">
+                <div class="pane-text">
+                    <h2 id="race-title">Race days</h2>
+                    <p class="pane-lead">Some weekends have a start line. Racing is optional.</p>
+                </div>
+                <figure class="pane-photo">
+                    {{ photo("penang", 1080, 810, "Seven runners holding their race numbers under a giant glowing finisher medal", "(min-width: 900px) 62vw, 100vw") }}
+                    {{ ribs(22) }}
+                    <figcaption class="sill">Penang Bridge International Marathon, 2026</figcaption>
+                </figure>
+            </div>
+            <div class="duo">
+                <figure>
+                    {{ photo("hyrox", 810, 1080, "Two runners stretching the Pacemakers banner between them at the finish area", "(min-width: 700px) 50vw, 100vw") }}
+                    <figcaption class="sill">HYROX Kuala Lumpur</figcaption>
+                </figure>
+                <figure>
+                    {{ photo("bibs", 810, 1080, "Four runners wearing race numbers in a car park, one of them holding the flag", "(min-width: 700px) 50vw, 100vw") }}
+                    <figcaption class="sill">Race numbers on, still in the car park</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section class="flag" aria-labelledby="first-title">
+            <div class="pane-text">
+                {% include "_logo.html" %}
+                <h2 id="first-title">Your first run</h2>
+                <ol class="steps">
+                    <li><strong>Sign in with Google</strong><span>Add your TP number and pace group. You only do this once.</span></li>
+                    <li><strong>Check in at the venue</strong><span>Allow location when your phone asks, so we know you're there.</span></li>
+                    <li><strong>Run, then tap "I'm finished"</strong><span>Your km are added straight away, unless an organiser needs to look at the run first.</span></li>
+                </ol>
+                {% include "_google_button.html" %}
+            </div>
+            <figure class="pane-photo">
+                {{ photo("table", 750, 1000, "Five club members at their table on campus, with race medals laid out and the Pacemakers banner behind them", "(min-width: 900px) 48vw, 100vw") }}
+                <figcaption class="sill">Our table on campus, medals out</figcaption>
+            </figure>
+        </section>
+    </main>
+{% endblock %}

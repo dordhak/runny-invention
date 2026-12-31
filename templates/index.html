@@ -8,26 +8,12 @@
             <div class="track" aria-hidden="true"><i></i><i></i><i></i></div>
 
             <div class="wrap infield">
-                <p class="session-state">
-                    <span class="state-dot{% if session_open %} state-dot--open{% endif %}" aria-hidden="true"></span>
-                    {% if session_open %}
-                    <span><strong>{{ today_label }}</strong> <span>Check-in is open{% if venue %} at {{ venue }}{% endif %}</span></span>
-                    {% elif upcoming and upcoming[0].cancelled %}
-                    <span><strong>{{ upcoming[0].day }} is cancelled</strong> <span>{% if next_run %}Next run: {{ next_run.day }}{% if next_run.time %}, {{ next_run.time }}{% endif %} at {{ next_run.location }}{% else %}The next run isn't planned yet{% endif %}</span></span>
-                    {% elif next_run %}
-                    <span><strong>Next run: {{ next_run.day }}{% if next_run.time %}, {{ next_run.time }}{% endif %}</strong> <span>{{ next_run.location }}, {{ next_run.when }}{% if next_run.when == "today" and next_run.opens %}. Check-in opens at {{ next_run.opens }}{% endif %}</span></span>
-                    {% else %}
-                    <span><strong>{{ today_label }}</strong> <span>The next run isn't planned yet</span></span>
-                    {% endif %}
-                </p>
+                {% include "_session_state.html" %}
                 <h1 id="home-title">Check in, run,<br> get your km counted</h1>
                 <p class="lead">Pick Fast, Medium or Slow and run 1&nbsp;to&nbsp;5&nbsp;km with the group. Your distance is added once the run is verified.</p>
-                {# One main button, for whatever this visitor needs to do next. next_step() in app.py decides. #}
-                <div class="actions{% if step == "sign_in" %} actions--stack{% endif %}">
-                    {% if step == "sign_in" %}
-                    {% include "_google_button.html" %}
-                    <a class="btn btn-secondary" href="/leaderboard">See the leaderboard</a>
-                    {% elif step == "profile" %}
+                {# One main button, for whatever this member needs to do next. next_step() in app.py decides. #}
+                <div class="actions">
+                    {% if step == "profile" %}
                     <a class="btn btn-primary" href="/onboarding">Finish profile</a>
                     <a class="btn btn-secondary" href="/leaderboard">Leaderboard</a>
                     {% elif step == "check_in" %}
@@ -66,17 +52,6 @@
                     <a class="text-link" href="/sessions">All sessions</a>
                 </div>
                 {% include "_upcoming.html" %}
-            </section>
-            {% endif %}
-
-            {% if step == "sign_in" %}
-            <section class="home-part" aria-labelledby="first-title">
-                <div class="section-head"><h2 id="first-title">Your first run</h2></div>
-                <ol class="steps">
-                    <li><strong>Sign in with Google</strong><span>Add your TP number and pace group. You only do this once.</span></li>
-                    <li><strong>Check in at the venue</strong><span>Allow location when your phone asks, so we know you're there.</span></li>
-                    <li><strong>Run, then tap "I'm finished"</strong><span>Your km are added straight away, unless an organiser needs to look at the run first.</span></li>
-                </ol>
             </section>
             {% endif %}
 

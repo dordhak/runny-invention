@@ -10,7 +10,7 @@ I wanted to build a practical, real-world tool to support organizing group runs 
 
 ### Web app (`app.py`)
 
-- **Landing page:** Visitors scroll through full-screen club photos, see the next run and sign in with Google. Signed-in members go straight to the home page.
+- **Landing page:** Visitors scroll through full-screen club photos, see the next run and sign in with Google. It also shows how many runs the club has held (the starting totals are in `schedule.py`), common questions and the club's Instagram. Signed-in members go straight to the home page.
 - **Google sign-in:** Each runner signs in with their own Google account and sets up a profile once: name, TP number, pace group and, if they like, a photo, weekly goal and emergency contact.
 - **Planned runs:** Organizers plan runs ahead, once or weekly, and can cancel one. The home page shows the next runs with directions and a calendar file.
 - **Check-in:** Signed-in runners choose a pace group and distance (1–5 km). It opens by itself 1 hour before a planned run, or straight away when an organizer opens a session on the spot.

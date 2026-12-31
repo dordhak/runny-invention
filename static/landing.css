@@ -16,8 +16,8 @@
 .page-landing .site-header,
 .page-login .site-header {
   border-bottom-color: rgba(255, 255, 255, 0.16);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5) brightness(0.38);
-  backdrop-filter: blur(18px) saturate(1.5) brightness(0.38);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5) brightness(0.26);
+  backdrop-filter: blur(18px) saturate(1.5) brightness(0.26);
 }
 
 .page-landing h1,
@@ -150,6 +150,57 @@ figure img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .flag .pane-text { padding-top: 56px; }
 .flag .pane-photo { order: 0; height: auto; aspect-ratio: 3 / 4; }
 
+/* ---------------- How many runs so far. The number is cut out of the ribbed glass ---------------- */
+
+.total { display: grid; gap: 24px; padding: 72px var(--gutter); }
+.total-number {
+  display: block;
+  margin-left: -0.015em;
+  padding-right: 0.08em; /* the slant would be cut off without it */
+  background: linear-gradient(rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.42)), url("photos/canopy-glass.webp") center / cover;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: clamp(13rem, 60vw, 30rem);
+  letter-spacing: -0.06em;
+  line-height: 0.8;
+  margin-bottom: 0.07em;
+}
+.total-km { max-width: 24rem; text-wrap: balance; color: var(--soft); font-size: 1.125rem; }
+.total-km strong { display: block; color: var(--light); font-size: clamp(2.25rem, 4.4vw, 4.25rem); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; line-height: 1.15; }
+
+/* ---------------- Questions, on the same cloth as the flag ---------------- */
+
+.faq { display: grid; gap: 32px; padding: 72px var(--gutter); background: #e5e5e5; color: #232323; }
+.faq h2 { color: inherit; }
+.faq a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.faq-intro p { max-width: 20rem; margin-top: 18px; font-size: 1.125rem; }
+.faq :focus-visible { outline-color: #232323; }
+.faq details { border-top: 1px solid #a9a9a9; }
+.faq details:last-child { border-bottom: 1px solid #a9a9a9; }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; list-style: none; cursor: pointer; }
+.faq summary::after { content: ""; flex: none; width: 18px; height: 18px; background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 100% no-repeat; }
+.faq details[open] summary::after { background-size: 100% 2px, 2px 0; }
+.faq details p { max-width: 38rem; padding: 0 42px 24px 0; color: #3d3d3d; font-size: 1.0625rem; line-height: 1.55; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .faq { interpolate-size: allow-keywords; }
+  .faq summary::after { transition: background-size 220ms; }
+  .faq details::details-content { height: 0; overflow: clip; transition: height 220ms ease-out, content-visibility 220ms allow-discrete; }
+  .faq details[open]::details-content { height: auto; }
+}
+
+/* ---------------- Contact ---------------- */
+
+.contact { padding: 80px var(--gutter) 28px; background: linear-gradient(rgba(6, 7, 8, 0.62), rgba(6, 7, 8, 0.8)), var(--glass) center / cover; color: var(--soft); }
+.contact-handle { display: inline-block; margin-top: 28px; color: var(--light); font-size: clamp(1.75rem, 4.4vw, 4rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
+.contact-handle:hover { text-decoration-thickness: 4px; }
+.contact p { margin-top: 10px; font-size: 1.125rem; }
+.contact-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; margin-top: 72px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.28); }
+.contact-end ul { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0; padding: 0; list-style: none; }
+.contact-end li a { display: inline-block; padding: 12px 0; color: var(--light); text-decoration: none; }
+.contact-end li a:hover { text-decoration: underline; }
+
 @media (min-width: 700px) {
   .duo { grid-template-columns: 1fr 1fr; }
   .duo figure { aspect-ratio: auto; height: min(100svh, 64vw); }
@@ -188,6 +239,12 @@ figure img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .slab { margin-top: 36px; }
   .paces { margin-top: 40px; }
   .paces div { padding: 14px 0; }
+
+  .total-number { font-size: min(44vw, 58svh, 44rem); }
+  .total { grid-template-columns: 1fr auto; align-items: end; padding-top: 96px; padding-bottom: 96px; }
+  .total-km { max-width: 19rem; padding-bottom: 4px; }
+  .faq { grid-template-columns: 5fr 7fr; gap: 64px; padding-top: 112px; padding-bottom: 112px; }
+  .contact { padding-top: 128px; }
 
   .sky { top: 72px; }
   .full .sky { position: absolute; top: 72px; padding: 0; }

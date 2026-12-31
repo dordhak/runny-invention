@@ -77,7 +77,7 @@ def home():
     }
     # Visitors see the photos and the Google button. Signing in brings them back here, to the home page.
     if current_user() is None:
-        return render_template("landing.html", **next_runs)
+        return render_template("landing.html", totals=schedule.club_totals(sessions), **next_runs)
 
     runners = load_runner()
     return render_template(

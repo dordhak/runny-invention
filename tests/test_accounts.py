@@ -733,6 +733,17 @@ class Planning(Case):
         self.clock("2027-01-15", "09:00")
         self.assertEqual((streak(ana), streak(ben)), (0, 0))
 
+    def test_landing_page_counts_new_runs_on_top_of_the_old_ones(self):
+        def totals():
+            page = Browser().text("/")
+            return re.search(r'total-number">([\d,]+)<', page)[1], re.search(r"<strong>([\d,]+)\+ km", page)[1]
+
+        self.assertEqual(totals(), ("81", "415"))
+        self.three_runs()  # 24 and 31 December are already part of the 81, so only 7 January is new
+        self.assertEqual(totals(), ("82", "420"))
+        sql("UPDATE sessions SET cancelled = TRUE WHERE date = '2027-01-07'")
+        self.assertEqual(totals(), ("81", "415"))
+
     def test_the_site_opens_before_the_update_is_applied(self):
         sql("ALTER TABLE sessions DROP COLUMN start_time, DROP COLUMN cancelled")
         try:

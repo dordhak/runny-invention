@@ -84,6 +84,11 @@
             </div>
         </section>
 
+        <section class="total" aria-labelledby="total-title">
+            <h2 id="total-title"><span class="total-number">{{ totals.runs }}</span> runs and counting</h2>
+            <p class="total-km"><strong>{{ "{:,}".format(totals.km) }}+ km</strong> Most runs are 5&nbsp;km. A few went to 10.</p>
+        </section>
+
         <section class="flag" aria-labelledby="first-title">
             <div class="pane-text">
                 {% include "_logo.html" %}
@@ -100,5 +105,53 @@
                 <figcaption class="sill">Our table on campus, medals out</figcaption>
             </figure>
         </section>
+
+        <section class="faq" aria-labelledby="faq-title">
+            <div class="faq-intro">
+                <h2 id="faq-title">Questions</h2>
+                <p>Something else? Message <a href="https://www.instagram.com/bypacemakers/">@bypacemakers</a> on Instagram.</p>
+            </div>
+            <div class="faq-list">
+                <details name="faq" open>
+                    <summary>When and where is the next run?</summary>
+                    <p>{% if next_run %}{{ next_run.day }}{% if next_run.time %} at {{ next_run.time }}{% endif %}, {{ next_run.location }}. <a href="{{ next_run.map_url }}">Get directions</a>{% else %}The next run isn't planned yet. It shows at the top of this page and on the <a href="/sessions">Sessions page</a> as soon as it is.{% endif %}</p>
+                </details>
+                <details name="faq">
+                    <summary>How far do you run?</summary>
+                    <p>Usually 5&nbsp;km. You choose anything from 1 to 5&nbsp;km when you check in, so you can start short.</p>
+                </details>
+                <details name="faq">
+                    <summary>I'm slow. Can I still come?</summary>
+                    <p>Yes. The Slow group runs at 7:00 to 8:00 minutes per km, and you can pick a shorter distance too.</p>
+                </details>
+                <details name="faq">
+                    <summary>How does attendance work?</summary>
+                    <p>Check in on this site when you reach the venue, then tap "I'm finished" after your run. If your phone can't share its location, an organiser approves the run instead.</p>
+                </details>
+                <details name="faq">
+                    <summary>Do I need a TP number?</summary>
+                    <p>Yes, you add it once when you set up your profile. Only you and the organisers can see it.</p>
+                </details>
+                <details name="faq">
+                    <summary>Do you track where I am?</summary>
+                    <p>No. Your phone's location is checked when you check in and when you finish. We save how far you were from the venue, never where you were.</p>
+                </details>
+            </div>
+        </section>
     </main>
+
+    <footer class="contact" style="--glass: url('{{ url_for('static', filename='photos/floodlights-glass.webp') }}')">
+        <h2>Come and find us</h2>
+        <a class="contact-handle" href="https://www.instagram.com/bypacemakers/">@bypacemakers</a>
+        <p>Message us on Instagram</p>
+        <div class="contact-end">
+            <span class="brand">{% include "_logo.html" %}Pacemakers Run Club, APU</span>
+            <ul>
+                <li><a href="/sessions">Sessions</a></li>
+                <li><a href="/leaderboard">Leaderboard</a></li>
+                <li><a href="/pace-groups">Pace groups</a></li>
+                <li><a href="/login">Sign in</a></li>
+            </ul>
+        </div>
+    </footer>
 {% endblock %}

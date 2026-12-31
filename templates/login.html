@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% from "_flashes.html" import flashes %}
-{% from "_photo.html" import photo, ribs %}
+{% from "_photo.html" import glass, photo, ribs %}
 {% block title %}Sign in{% endblock %}
 {% block body_class %}page-login{% endblock %}
 {% block scripts %}<link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">{% endblock %}
 {% block notices %}{% endblock %}
+{% block footer %}{% endblock %}
 {% block content %}
-    <main id="main" class="pane pane--hero" style="--glass: url('{{ url_for('static', filename='photos/floodlights-glass.webp') }}')">
+    <main id="main" class="pane pane--hero" {{ glass("floodlights") }}>
         <div class="pane-text">
             <h1>Sign in</h1>
             <p class="pane-lead">One account for check-in, your runs and your km.</p>

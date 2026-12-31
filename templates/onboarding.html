@@ -1,16 +1,19 @@
 {% extends "base.html" %}
 {% from "_avatar.html" import avatar %}
+{% from "_photo.html" import glass %}
 {% block title %}Set up your profile{% endblock %}
 {% block body_class %}page-onboarding{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='bib.js') }}" defer></script>{% endblock %}
 {% block content %}
-    <main id="main" class="split">
-        <header class="stage split-side">
-            <div>
+    <main id="main" class="setup">
+        <header class="pane pane--bib" {{ glass("bibs") }}>
+            <div class="pane-text">
                 <h1>Set up your profile</h1>
-                <p class="lead">You only do this once. Your name, TP number and pace group are needed before you can check in.</p>
+                <p class="pane-lead">You only do this once. Your name, TP number and pace group are needed before you can check in.</p>
             </div>
+            {% include "_bib.html" %}
         </header>
-        <div class="split-main">
+        <div class="cloth wrap">
             <form class="form" method="post" action="/onboarding" enctype="multipart/form-data" novalidate>
                 {% include "_profile_fields.html" %}
                 <button type="submit" class="btn btn-primary btn-large">Save and continue</button>

@@ -1,14 +1,17 @@
 {% extends "base.html" %}
+{% from "_photo.html" import glass, photo, ribs %}
 {% block title %}{{ title }}{% endblock %}
 {% block body_class %}page-error{% endblock %}
 {% block content %}
-    <main id="main">
-        <div class="wrap page-body">
-            <div class="empty-state">
-                <h1>{{ title }}</h1>
-                <p class="lead">{{ text }}</p>
-                <a class="btn btn-primary" href="/">Go to the home page</a>
-            </div>
+    <main id="main" class="pane pane--hero" {{ glass("supper") }}>
+        <div class="pane-text">
+            <h1>{{ title }}</h1>
+            <p class="pane-lead">{{ text }}</p>
+            <a class="btn btn-primary" href="/">Go to the home page</a>
         </div>
+        <figure class="pane-photo">
+            {{ photo("supper", 1800, 1350, "Runners flexing their arms around an outdoor supper table at night", "(min-width: 900px) 48vw, 100vw", first=true) }}
+            {{ ribs(12) }}
+        </figure>
     </main>
 {% endblock %}

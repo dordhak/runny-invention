@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 {% from "_flashes.html" import flashes %}
-{% from "_photo.html" import photo, ribs %}
+{% from "_photo.html" import glass, photo, ribs %}
 {% block title %}Run with us{% endblock %}
 {% block body_class %}page-landing{% endblock %}
 {% block scripts %}<link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">{% endblock %}
 {% block notices %}{% endblock %}
+{% block footer %}{% endblock %}
 {% block content %}
     <main id="main">
         {# A pane is one sharp photo that runs off the screen. The rest of the screen is that photo through ribbed glass. #}
-        <section class="pane pane--hero" style="--glass: url('{{ url_for('static', filename='photos/canopy-glass.webp') }}')" aria-labelledby="landing-title">
+        <section class="pane pane--hero" {{ glass("canopy") }} aria-labelledby="landing-title">
             <div class="pane-text">
                 <h1 id="landing-title">Run with the Pacemakers</h1>
                 <p class="pane-lead">The running club at APU. Come for 1 to 5&nbsp;km at your own pace, and stay for the photo with the flag.</p>
@@ -25,7 +26,7 @@
             </figure>
         </section>
 
-        <section class="pane pane--left" style="--glass: url('{{ url_for('static', filename='photos/night-run-glass.webp') }}')" aria-labelledby="pace-title">
+        <section class="pane pane--left pane--scroll" {{ glass("night-run") }} aria-labelledby="pace-title">
             <div class="pane-text">
                 <h2 id="pace-title">Pick a pace and go</h2>
                 <dl class="paces">
@@ -61,7 +62,7 @@
         </section>
 
         <section aria-labelledby="race-title">
-            <div class="pane pane--wide" style="--glass: url('{{ url_for('static', filename='photos/penang-glass.webp') }}')">
+            <div class="pane pane--wide pane--scroll" {{ glass("penang") }}>
                 <div class="pane-text">
                     <h2 id="race-title">Race days</h2>
                     <p class="pane-lead">Some weekends have a start line. Racing is optional.</p>
@@ -140,18 +141,10 @@
         </section>
     </main>
 
-    <footer class="contact" style="--glass: url('{{ url_for('static', filename='photos/floodlights-glass.webp') }}')">
+    <footer class="contact" {{ glass("floodlights") }}>
         <h2>Come and find us</h2>
         <a class="contact-handle" href="https://www.instagram.com/bypacemakers/">@bypacemakers</a>
         <p>Message us on Instagram</p>
-        <div class="contact-end">
-            <span class="brand">{% include "_logo.html" %}Pacemakers Run Club, APU</span>
-            <ul>
-                <li><a href="/sessions">Sessions</a></li>
-                <li><a href="/leaderboard">Leaderboard</a></li>
-                <li><a href="/pace-groups">Pace groups</a></li>
-                <li><a href="/login">Sign in</a></li>
-            </ul>
-        </div>
+        {% include "_footer.html" %}
     </footer>
 {% endblock %}

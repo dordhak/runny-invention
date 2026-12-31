@@ -1,0 +1,8 @@
+{# A race number with the member's own details. bib.js fills it in while they type. Needs user and values. #}
+{% set pace = values.default_pace_group or "" %}
+<div class="bib{% if pace %} pace-{{ pace | lower }}{% endif %}" data-bib aria-hidden="true">
+    <span class="bib-club">{% include "_logo.html" %}Pacemakers</span>
+    <strong class="bib-number" data-bib-number>{{ (values.tp_id or "") | upper | replace("TP", "") or "000000" }}</strong>
+    <span class="bib-name" data-bib-name>{{ values.display_name or user.display_name }}</span>
+    <span class="bib-pace" data-bib-pace>{{ pace }}</span>
+</div>

@@ -1,6 +1,6 @@
 {# Needs strava (the connection, or None) and activities #}
 {% from "_flashes.html" import flashes %}
-<section class="card strava" id="strava" aria-labelledby="strava-title">
+<section class="strava" id="strava" aria-labelledby="strava-title">
     <header class="strava-head">
         <h2 id="strava-title">Strava</h2>
         {% if strava and not strava.strava_connected %}

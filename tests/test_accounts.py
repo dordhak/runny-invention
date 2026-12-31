@@ -195,7 +195,7 @@ class SignIn(Case):
         home = ana.text("/")
         self.assertIn("page-home", home)
         self.assertNotIn('href="/auth/google"', home)
-        self.assertNotIn("photos/", home)
+        self.assertNotIn("total-number", home)
         ana.post("/logout")
         self.assertIn("page-landing", ana.text("/"))
 
@@ -732,6 +732,35 @@ class Planning(Case):
         self.assertEqual((streak(ana), streak(ben)), (3, 1))
         self.clock("2027-01-15", "09:00")
         self.assertEqual((streak(ana), streak(ben)), (0, 0))
+
+    # On a run day the photo on the home page is behind twelve ribs of glass, and each runner who checks in opens one
+    def test_home_photo_clears_as_runners_check_in(self):
+        shut = lambda browser: browser.text("/").count('class="shut"')
+        ana, ben = member(1), member(2)
+        self.assertEqual(shut(ana), 0)  # no run today, so nothing is hidden
+        self.plan()
+        self.clock(self.DAY, "17:30")
+        self.assertEqual(shut(ana), 12)
+        self.check_in(ana)
+        self.assertEqual(shut(ben), 11)
+        self.check_in(ben)
+        self.assertEqual(shut(ana), 10)
+
+    def test_every_page_has_the_files_it_asks_for(self):
+        ana, new = member(1), Browser()
+        new.google(sub="9", email="new@example.com")
+        self.plan()
+        self.clock(self.DAY, "17:30")
+        pages = [ana.text("/checkin")]
+        self.check_in(ana)
+        pages += [ana.text(url) for url in ("/", "/finish", "/leaderboard", "/pace-groups", "/sessions", "/my-runs", "/profile", "/missing")]
+        pages += [self.boss.text(url) for url in ("/plan-runs", "/close-group", "/assign-pacer", "/search")]
+        pages += [new.text("/onboarding"), Browser().text("/login")]
+        for page in pages:
+            files = set(re.findall(r"/static/([\w./-]+)", page))
+            self.assertIn("glass.css", files)
+            for file in files:
+                self.assertTrue((ROOT / "static" / file).is_file(), file)
 
     def test_landing_page_counts_new_runs_on_top_of_the_old_ones(self):
         def totals():
